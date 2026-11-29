@@ -49,7 +49,8 @@ function adminShell(current, title, inner, opts = {}) {
         <li>${link('/admin/magazines', 'Magazines', 'magazine')}</li>
         <li>${link('/wedding-video', 'Video templates', 'video')}</li>
         <li class="admin__nav-label">Configuration</li>
-        <li>${link('/admin/settings', 'Settings', 'settings')}</li>
+        <li>${link('/admin/settings', 'Settings', 'settings')}
+        ${link('/admin/ribbon', 'Promotional ribbon', 'settings')}</li>
       </ul>
     </nav>
     <div class="admin__side-bottom"><div class="admin__side-foot"><span class="admin__status-dot"></span><span><b>Paigaam</b><small>STUDIO ADMIN</small></span></div><a class="admin__signout" href="/admin/logout">${adminIcon('exit')}<span>Sign out</span></a></div>
@@ -67,6 +68,7 @@ function adminShell(current, title, inner, opts = {}) {
         ${link('/admin/magazines', 'Magazines', 'magazine')}
         ${link('/wedding-video', 'Video templates', 'video')}
         ${link('/admin/settings', 'Settings', 'settings')}
+        ${link('/admin/ribbon', 'Promotional ribbon', 'settings')}
         <a href="/admin/logout">${adminIcon('exit')}<span>Sign out</span></a>
       </div>
     </details>
@@ -156,10 +158,15 @@ function dashboard(stats, recent, opts = {}) {
 }
 
 /* ---------- templates ---------- */
-function templatesAdmin(templates, message = '') {
+function templatesAdmin(templates, message = '', thumbnailJobs = new Map()) {
   const inner = `
   <div class="admin__head"><h1>Templates</h1><a class="btn btn--primary btn--small" href="/admin/templates/new">New template</a></div>
   ${message ? '<p role="status">' + esc(message) + '</p>' : ''}
+  <form method="post" action="/admin/templates/thumbnails" style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px">
+    <button type="submit" class="btn btn--ghost btn--small" name="mode" value="missing">Generate missing thumbnails</button>
+    <button type="submit" class="btn btn--ghost btn--small" name="mode" value="all" onclick="return confirm('Replace all published thumbnails, including custom uploads?')">Regenerate all thumbnails</button>
+    <a class="btn btn--ghost btn--small" href="/templates" target="_blank" rel="noopener">Preview catalogue</a>
+  </form>
   <form id="bulk-prices" method="POST" action="/admin/templates/bulk-prices" onsubmit="return confirm('Apply these prices to all selected templates?')">
     <fieldset style="display:flex;gap:16px;flex-wrap:wrap;padding:16px;margin-bottom:20px">
       <legend>Set prices for selected templates</legend>
@@ -174,7 +181,8 @@ function templatesAdmin(templates, message = '') {
   </tr></thead><tbody>
   ${templates.map(t => `<tr>
     <td data-label="Select"><input type="checkbox" class="template-selection" form="bulk-prices" name="template_ids" value="${esc(t.id)}" aria-label="Select ${esc(t.name)}"></td>
-    <td data-label="Template" class="serif">${esc(t.name)}</td>
+    <td data-label="Template" class="serif">${t.thumbnail_url ? `<img src="${esc(t.thumbnail_url)}" width="64" height="40" loading="lazy" alt="" style="object-fit:cover;border-radius:5px;vertical-align:middle;margin-right:6px">` : ''}${esc(t.name)}
+      ${thumbnailJobs.has(t.id) ? `<small style="display:block">Thumbnail ${esc(thumbnailJobs.get(t.id).status)} ${esc(thumbnailJobs.get(t.id).error)}</small>` : ''}</td>
     <td data-label="Category">${esc(t.category)}</td>
     <td data-label="Price"><span>Selling: ${money(t.price, t.currency)}</span><br><small>Listing: ${money(t.list_price || 0, t.currency)}</small></td>
     <td data-label="Status">${badge(t.status)}</td>
@@ -205,7 +213,7 @@ function templatesAdmin(templates, message = '') {
 }
 
 /* ---------- template form (new/edit) ---------- */
-function templateForm(tpl, isNew) {
+function templateForm(tpl, isNew, thumbnailJob) {
   const cfg = tpl.config || {};
   const fields = cfg.fields || [];
   const sections = cfg.sections || [];
@@ -213,6 +221,10 @@ function templateForm(tpl, isNew) {
   const action = isNew ? '/admin/templates/new' : `/admin/templates/${tpl.id}`;
   const inner = `
   <div class="admin__head"><h1>${isNew ? 'New template' : 'Edit — ' + esc(tpl.name)}</h1></div>
+  ${!isNew ? `<form method="post" action="/admin/templates/thumbnails" style="margin:0 0 20px" onsubmit="return confirm('Replace the current thumbnail with a generated image?')">
+    <input type="hidden" name="id" value="${esc(tpl.id)}"><button class="btn btn--ghost btn--small" type="submit" name="mode" value="one">Regenerate thumbnail</button>
+    ${thumbnailJob ? `<span role="status"> Thumbnail ${esc(thumbnailJob.status)} ${esc(thumbnailJob.error)}</span>` : ''}
+  </form>` : ''}
   <form method="POST" action="${action}" style="max-width:760px">
     <div class="admin__form-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px">
       <div class="field"><label for="name">Template name <span class="req">*</span></label>
@@ -221,7 +233,7 @@ function templateForm(tpl, isNew) {
         <input class="input" style="font-size:19px" id="slug" name="slug" value="${esc(tpl.slug || '')}" required pattern="[a-z0-9\\-]+" title="lowercase letters, numbers, hyphens"></div>
       <div class="field"><label for="category">Category <span class="req">*</span></label>
         <select class="input" style="font-size:17px" id="category" name="category" required>
-          ${['Wedding', 'Birthday', 'Anniversary', 'Baby', 'Festival', 'Personal'].map(c => `<option ${tpl.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          ${[...new Set(['Wedding', 'Birthday', 'Anniversary', 'Baby', 'Festival', 'Personal', 'Apology', tpl.category].filter(Boolean))].map(c => `<option ${tpl.category === c ? 'selected' : ''}>${c}</option>`).join('')}
         </select></div>
       <div class="field"><label for="price">Sale price (₹) <span class="req">*</span></label>
         <input class="input" style="font-size:19px" type="number" min="0" id="price" name="price" value="${esc(tpl.price ?? 499)}" required>
@@ -369,6 +381,13 @@ function paigaamsAdmin(paigaams) {
   return adminShell('/admin/paigaams', 'Paigaams', inner);
 }
 
+function whatsappContact(value) {
+  const phone = String(value || '').trim();
+  const digits = phone.replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  return `<span>${esc(phone)}</span>${/^\+[1-9]\d{7,14}$/.test(phone) ? ` <a class="link-btn" href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" aria-label="Contact ${esc(phone)} on WhatsApp">Contact on WhatsApp</a>` : ''}`;
+}
+
 /* ---------- paigaam detail ---------- */
 function paigaamDetail(p, baseUrl) {
   const d = p.customer_data || {};
@@ -417,6 +436,7 @@ function paigaamDetail(p, baseUrl) {
 
       <h2 style="font-size:24px;margin-bottom:22px">Their details</h2>
       <div style="border:1px solid var(--line);padding:28px;margin-bottom:34px">
+        ${p.customer_whatsapp ? `<p><strong>Customer WhatsApp</strong><br>${whatsappContact(p.customer_whatsapp)}</p>` : ''}
         ${dataRows || '<p style="color:var(--taupe)">No details yet.</p>'}
         ${hasPhoto ? '<p style="font-size:13px;color:var(--taupe)">+ a photograph, held within the Paigaam</p>' : ''}
       </div>
@@ -511,7 +531,7 @@ function ordersAdmin(orders) {
   </tr></thead><tbody>
   ${orders.map(o => `<tr>
     <td data-label="Order" style="font-family:ui-monospace,monospace;font-size:12.5px">#${esc(o.id.slice(0, 8).toUpperCase())}${o.razorpay_payment_id ? `<br><span style="font-size:10.5px;color:var(--taupe)">rzp pay: ${esc(String(o.razorpay_payment_id).slice(0, 18))}</span>` : ''}</td>
-    <td data-label="Customer" class="serif">${esc(o.customer_name || '—')}</td>
+    <td data-label="Customer" class="serif">${esc(o.customer_name || '—')}${o.whatsapp ? `<br><small>${whatsappContact(o.whatsapp)}</small>` : ''}</td>
     <td data-label="Paigaam">${esc(o.template_name || '—')}</td>
     <td data-label="Amount">${money(o.amount, o.currency)}</td>
     <td data-label="Status">${badge(o.status)}</td>
@@ -554,4 +574,29 @@ function settingsAdmin(s, saved) {
   return adminShell('/admin/settings', 'Settings', inner);
 }
 
-module.exports = { loginPage, dashboard, templatesAdmin, templateForm, paigaamsAdmin, paigaamDetail, ordersAdmin, settingsAdmin, qrCardHTML, adminShell, adminIcon };
+function ribbonAdmin(settings, announcements, { error = '', saved = false } = {}) {
+  const editor = (a = {}) => `<form action="/admin/ribbon" method="post" class="admin__form" style="margin:0 0 22px">
+    <input name="action" type="hidden" value="save"><input name="id" type="hidden" value="${esc(a.id || '')}">
+    <div class="field"><label>Announcement<input class="input" name="text" required maxlength="180" value="${esc(a.text || '')}"></label></div>
+    <div class="field"><label>Destination URL<input class="input" name="url" maxlength="1000" value="${esc(a.url || '')}" placeholder="/templates"></label></div>
+    <div class="field"><label>Display order<input class="input" name="position" type="number" required min="0" max="10000" value="${esc(a.position ?? announcements.length)}"></label></div>
+    <div class="field"><label>Starts at (UTC)<input class="input" name="start" type="datetime-local" value="${esc(a.starts_at?.slice(0, 16) || '')}"></label></div>
+    <div class="field"><label>Ends at (UTC)<input class="input" name="end" type="datetime-local" value="${esc(a.ends_at?.slice(0, 16) || '')}"></label></div>
+    <label><input type="checkbox" name="enabled" value="1"${a.enabled === 0 ? '' : ' checked'}> Enabled</label>
+    <p><button class="btn btn--primary btn--small" type="submit">${a.id ? 'Save announcement' : 'Add announcement'}</button></p>
+  </form>`;
+  return adminShell('/admin/ribbon', 'Promotional ribbon', `
+    <div class="admin__head"><h1>Promotional ribbon</h1></div>
+    ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
+    ${saved ? '<p class="notice" role="status">Changes saved.</p>' : ''}
+    <form action="/admin/ribbon" method="post" class="admin__form">
+      <input name="action" type="hidden" value="toggle">
+      <label><input type="checkbox" name="enabled" value="1"${settings.ribbon_enabled ? ' checked' : ''}> Show the promotional ribbon on the homepage</label>
+      <button class="btn btn--primary btn--small" type="submit">Save ribbon setting</button>
+    </form>
+    <h2>New announcement</h2>${editor()}
+    ${announcements.length ? '<h2>Announcements</h2>' : ''}
+    ${announcements.map(a => `<details><summary>${esc(a.text)}${a.enabled ? '' : ' (disabled)'}</summary>${editor(a)}</details>`).join('')}`);
+}
+
+module.exports = { loginPage, dashboard, templatesAdmin, templateForm, paigaamsAdmin, paigaamDetail, ordersAdmin, settingsAdmin, qrCardHTML, adminShell, adminIcon, ribbonAdmin };

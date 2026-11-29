@@ -4,7 +4,7 @@
 # encodes the wedding invitation films. nss and nspr are the shared libraries
 # Remotion's headless Chrome needs (the render job sets LD_LIBRARY_PATH to the Nix profile).
 [phases.setup]
-nixPkgs = ["nodejs_24", "ffmpeg", "nss", "nspr"]
+nixPkgs = ["nodejs_24", "ffmpeg", "nss", "nspr", "chromium"]
 
 [start]
 cmd = "node server.js"

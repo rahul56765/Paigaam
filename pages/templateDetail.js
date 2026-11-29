@@ -1,7 +1,6 @@
 'use strict';
-const { page, esc } = require('../lib/layout');
-const { renderPaigaamPage } = require('../lib/renderPaigaam');
-const { priceInfo } = require('../templates/registry');
+const { esc } = require('../lib/layout');
+const { storefrontPage, icon, breadcrumbs, priceLabel, deviceControls } = require('../lib/storefront');
 const bfday = require('../lib/bfday/family');
 
 /** Sample data so the preview always looks alive. */
@@ -40,96 +39,59 @@ function shareImage(tpl, baseUrl) {
 <meta name="twitter:image" content="${url}">`;
 }
 
-function templateDetail(tpl, { baseUrl = '' } = {}) {
-  const isCustom = !!(tpl.config && tpl.config.custom) || !!tpl.custom;
-  const appPath = (tpl.config && tpl.config.appPath) || tpl.appPath || '';
-  // Every template with a /<slug>/demo route gets the live iframe preview.
-  // (Per-template modules mount /<slug>/demo; custom webapps iframe their app.)
-  const DEMO_PATHS = {
-    'ganapati-aagman': 'ganapati',                    // historic route: /ganapati/demo
-    'lavender-tic-tac-toe-bloom': 'lavender-bloom',   // demo route differs from slug
-  };
-  const demoPath = DEMO_PATHS[tpl.slug] || tpl.slug;
-  const hasDemo = !isCustom && (bfday.has(tpl.slug) || [
-    'ganapati-aagman', 'saalgirah', 'birthday-paigaam', 'birthday-scrapbook', 'shaadi-paigaam', 'suvarna-vivah', 'lavender-tic-tac-toe-bloom', 'ganpati-courtyard',
-    'maafi', 'love-awaits', 'sawaal', 'love-album', 'valentine-say-yes', 'sau-wajah',
-  ].includes(tpl.slug));
-  let previewInner;
-  if (hasDemo) {
-    previewInner = `<iframe title="${esc(tpl.name)} live preview" src="/${esc(demoPath)}/demo" style="width:100%;height:100%;border:0" loading="lazy" allow="autoplay"></iframe>`;
-  } else if (isCustom) {
-    const sample = sampleData(tpl);
-    const previewHTML = renderPaigaamPage(
-      { slug: tpl.slug, category: tpl.category, config: tpl.config },
-      { customer_data: sample, slug: null },
-      { isPreview: true }
-    );
-    const srcdoc = previewHTML.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').length < 200000
-      ? previewHTML.replace(/"/g, '&quot;') : '';
-    previewInner = `<iframe title="Preview of ${esc(tpl.name)}" srcdoc="${srcdoc}" style="width:100%;height:100%;border:0" loading="lazy"></iframe>`;
-  }
-
-  const cta = isCustom
-    ? `<a class="btn btn--primary" href="/create/${esc(tpl.slug)}">Get this Paigaam</a>`
-    : `<a class="btn btn--primary" href="/create/${esc(tpl.slug)}" data-track="template_create_clicked" data-template="${esc(tpl.slug)}">Create this Paigaam &rarr;</a>`;
-  const note = isCustom
-    ? `A fixed, ready-made experience — exactly as designed. Get yours and share the link.`
-    : `You'll see your Paigaam come alive as you fill it in — and receive your own link to share.`;
-  const free = Number(tpl.price) === 0;
-  const pinfo = priceInfo(tpl);
-  const priceHTML = bfday.has(tpl.slug) ? '' : (free
-    ? `<div class="detail__price"><small>One Paigaam</small><span style="font-size:26px;letter-spacing:0.18em;color:#3E6B40">FREE</span></div>`
-    : `<div class="detail__price"><small>One Paigaam</small>${pinfo.list ? `<s style="font-size:17px;color:var(--taupe);margin-right:8px">&#8377;${pinfo.list}</s>` : ''}<span style="font-size:26px;letter-spacing:0.18em">&#8377;${pinfo.sale}</span>${pinfo.off ? `<span style="font-size:13px;color:#3E6B40;margin-left:10px;font-weight:600">${pinfo.off}% off</span>` : ''}</div>`);
-
-  return page(tpl.name, `
-<main data-topened="${esc(tpl.slug)}">
-  <div class="wrap">
-    <div class="detail">
-      <div class="reveal in">
-        <div class="phone" role="img" aria-label="Live preview of the ${esc(tpl.name)} Paigaam on a phone">
-          <div class="phone__screen">
-            ${previewInner}
-          </div>
-        </div>
-      </div>
-      <div class="reveal in">
-        <span class="kicker">${esc(tpl.category)}</span>
-        <h1 class="section__title" style="letter-spacing:0.14em">${esc(tpl.name.toUpperCase())}</h1>
-        <p style="font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink-soft);margin-top:16px;line-height:1.5">${esc(tpl.description)}</p>
-        ${priceHTML}
-        <div class="detail__actions">
-          ${cta}
-          ${hasDemo ? `<a class="btn btn--ghost" href="/${esc(demoPath)}/demo" target="_blank" rel="noopener">Experience full preview</a>` : ''}
-          <a class="btn btn--ghost" href="/templates">Back to templates</a>
-        </div>
-        <p class="detail__note">${note}</p>
-      </div>
-    </div>
-  </div>
-</main>
-<!-- sticky mobile create bar -->
-<div class="sticky-cta" id="stickyCta" aria-hidden="false">
-  <div class="sticky-cta__inner">
-    <div class="sticky-cta__info">
-      <strong>${esc(tpl.name)}</strong>
-      <span>${free ? 'FREE' : (pinfo.list ? '<s style="color:var(--taupe)">&#8377;' + pinfo.list + '</s> ' : '') + '&#8377;' + pinfo.sale + ' &middot; one-time'}</span>
-    </div>
-    <a class="btn btn--primary" href="/create/${esc(tpl.slug)}" data-track="template_create_clicked" data-template="${esc(tpl.slug)}" data-label="sticky_bar">Create &rarr;</a>
-  </div>
-</div>
-<script>
-/* Mobile sticky create bar: appears when the main CTA scrolls out of view. */
-(function () {
-  var bar = document.getElementById('stickyCta');
-  if (!bar) return;
-  if (window.matchMedia && window.matchMedia('(min-width: 721px)').matches) return;
-  var anchor = document.querySelector('.detail__actions');
-  if (!anchor || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { bar.classList.toggle('show', !e.isIntersecting); });
-  }, { threshold: 0 }).observe(anchor);
-})();
-</script>`, { current: '/templates', canonical: `/templates/${tpl.slug}`, description: `${tpl.name} — a ${String(tpl.category).toLowerCase()} Paigaam. ${tpl.description}`, headExtra: shareImage(tpl, baseUrl) });
+function demoUrl(tpl) {
+  const fixed = tpl.config?.appPath;
+  if (tpl.config?.custom && typeof fixed === 'string' && /^\/(?![\/\\])/.test(fixed)) return fixed;
+  const route = { 'ganapati-aagman': 'ganapati', 'lavender-tic-tac-toe-bloom': 'lavender-bloom' }[tpl.slug] || tpl.slug;
+  const dedicated = ['ganapati-aagman', 'saalgirah', 'birthday-paigaam', 'birthday-scrapbook', 'shaadi-paigaam',
+    'suvarna-vivah', 'lavender-tic-tac-toe-bloom', 'ganpati-courtyard', 'maafi', 'love-awaits',
+    'sawaal', 'love-album', 'valentine-say-yes', 'sau-wajah'];
+  if (!tpl.config?.custom && (bfday.has(tpl.slug) || dedicated.includes(tpl.slug))) return `/${route}/demo`;
+  return `/template-view/${tpl.slug}`;
 }
 
-module.exports = { templateDetail, sampleData };
+function templateDetail(tpl, { baseUrl = '', templates = [] } = {}) {
+  const slug = esc(tpl.slug);
+  const url = demoUrl(tpl);
+  const index = templates.findIndex(t => t.slug === tpl.slug);
+  const before = index > 0 ? templates[index - 1] : null;
+  const after = index >= 0 ? templates[index + 1] : null;
+  const nav = (candidate, side) => candidate ? `<a class="stationery-preview__arrow" data-side="${side}" href="/templates/${esc(candidate.slug)}" aria-label="${side === 'left' ? 'Previous' : 'Next'} template">${icon(side)}</a>` : '';
+  const features = [['phone', 'Mobile & Tablet Responsive'], ['pen', 'Fully Customizable'], ['photo', 'Add Your Photos & Details'], ['qr', 'Shareable QR Code'], ['eye', 'Free Preview']];
+  return storefrontPage(`${tpl.name} — Selected Design`, `
+<main class="stationery-detail stationery-wrap" data-topened="${slug}" data-preview-device>
+  ${breadcrumbs(null, ['Selected Template'])}
+  <h1>Your Selected <em>Design</em></h1>
+  <p class="stationery-lined stationery-page-intro"><span>Take a closer look before making it yours.</span></p>
+  ${deviceControls(url)}
+  <div class="stationery-detail__layout">
+    <div class="stationery-detail__stage">
+      ${nav(before, 'left')}
+      <div class="stationery-device" data-device-frame data-mode="phone">
+        <div class="stationery-device__body"><iframe title="Live preview of ${esc(tpl.name)}" src="${esc(url)}" data-preview-pages loading="eager"></iframe></div>
+      </div>
+      ${nav(after, 'right')}
+    </div>
+    <div class="stationery-detail__info">
+      <h2>${esc(tpl.name)}</h2>
+      <span class="stationery-tag">${esc(tpl.category)}</span>
+      <p>${esc(tpl.description)}</p>
+      <div class="stationery-detail__price">${priceLabel(tpl, true)}</div>
+      <ul class="stationery-features">${features.filter(([name]) => !tpl.config?.custom || !['pen','photo'].includes(name)).map(([name, label]) => `<li><span>${icon(name)}</span>${label}</li>`).join('')}</ul>
+      <div class="stationery-detail__actions">
+        <a class="stationery-button" href="/create/${slug}" data-track="template_create_clicked" data-template="${slug}">${tpl.config?.custom ? 'Get this Paigaam' : 'Create Paigaam'} ${icon('right')}</a>
+        <a class="stationery-button stationery-button--outline" href="${esc(url)}" target="_blank" rel="noopener" data-track="template_previewed" data-template="${slug}">${icon('eye')} View Full Preview ${icon('external')}</a>
+      </div>
+    </div>
+  </div>
+  <section class="stationery-page-index" data-page-index hidden aria-label="Template pages">
+    <h2>Template Pages <span data-page-count></span></h2>
+    <div data-page-controls></div>
+  </section>
+</main>`, {
+    current: '/templates', canonical: `/templates/${tpl.slug}`, surface: 'detail', brand: 'detail',
+    description: `${tpl.name} — a ${String(tpl.category).toLowerCase()} Paigaam. ${tpl.description}`, headExtra: shareImage(tpl, baseUrl),
+  });
+}
+
+module.exports = { templateDetail, sampleData, demoUrl };

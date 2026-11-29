@@ -26,7 +26,10 @@ function makeEl(tag, attrs = {}) {
     disabled: false,
     files: attrs.files || null,
     type: attrs.type || '',
+    validity: { typeMismatch: false },
+    toggleAttribute(k, force) { if (force) this.setAttribute(k, ''); else delete this['_attr_' + k]; },
     setAttribute(k, v) { this['_attr_' + k] = v; },
+    removeAttribute(k) { delete this['_attr_' + k]; },
     getAttribute(k) { return this['_attr_' + k] ?? null; },
     addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
     removeEventListener() {},
@@ -56,7 +59,7 @@ function makeEl(tag, attrs = {}) {
     _qs(sel) {
       if (sel.startsWith('#')) return this.owner.ids[sel.slice(1)] || null;
       if (sel === '[data-field]') return this._fields.find(f => !f._claimed) || null;
-      if (sel === '.bstep__err') return this._errEl || null;
+      if (sel === '.bstep__err' || sel === '[data-step-error]') return this._errEl || null;
       return null;
     },
     _qsa(sel) {
@@ -84,6 +87,7 @@ function buildHarness({ fields, initial = {}, savedLS = null }) {
     step.form = form;
     if (initial[f.id] && input.type !== 'file') input.value = initial[f.id];
     ids['f_' + f.id] = input;
+    ids['err_' + f.id] = step._errEl;
     step._input = input;
     return step;
   });

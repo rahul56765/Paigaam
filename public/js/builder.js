@@ -11,7 +11,8 @@
   var step = 0;
   var draftId = boot.draftId || null;
   var slug = boot.slug || form.dataset.template;
-  var fields = boot.fields || [];
+  var fields = Object.fromEntries((boot.fields || []).map(function (field) { return [field.id, field]; }));
+  var anchorField = null;
   var initial = boot.initial || {};
 
   var steps = Array.prototype.slice.call(form.querySelectorAll('.bstep'));
@@ -63,7 +64,8 @@
   /* after the preview loads, drift it to the section matching the current field */
   function anchorPreview() {
     if (!frame || !frame.contentDocument) return;
-    var fid = fields[step] && fields[step].id;
+    var active = steps[step].querySelector('[data-field]');
+    var fid = anchorField || (active && active.dataset.field);
     if (!fid) return;
     var doc = frame.contentDocument;
     /* the renderer marks data-field anchors; fall back to a text probe */
@@ -90,19 +92,27 @@
       localStorage.setItem(LS_KEY, JSON.stringify({ values: values, images: images, step: step, at: Date.now() }));
     } catch (e) { /* quota (big photos) — values still go to the server draft */ }
   }
+  var saveRequest = Promise.resolve();
   function saveServer() {
-    fetch('/api/drafts', {
+    saveRequest = saveRequest.catch(function () {}).then(function () {
+      return fetch('/api/drafts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: draftId, template: slug, customer_data: collectData() })
-    }).then(function (r) { return r.json(); }).then(function (res) {
-      if (res && res.id) { draftId = res.id; form.dataset.draft = res.id; saveLocal(); }
-    }).catch(function () {});
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.id) throw new Error(res && res.error || 'draft_not_saved');
+        draftId = res.id;
+        form.dataset.draft = res.id;
+        saveLocal();
+        return res;
+      });
+    });
+    return saveRequest;
   }
   function saveAll() {
     saveLocal();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveServer, 1200);
+    saveTimer = setTimeout(function () { saveServer().catch(function () {}); }, 1200);
   }
 
   /* ---------- step machine ---------- */
@@ -120,33 +130,42 @@
     btnBack.hidden = step === 0;
     btnBack.textContent = 'Back';
     btnNext.innerHTML = step === total - 1 ? 'Preview my Paigaam &rarr;' : 'Next &rarr;';
-    var err = steps[step].querySelector('.bstep__err');
-    if (err) err.hidden = true;
+    steps[step].querySelectorAll('.bstep__err').forEach(function (error) { error.hidden = true; });
+    anchorField = null;
     var input = steps[step].querySelector('[data-field]');
     if (input && input.type !== 'file' && !opts.noFocus && window.matchMedia('(min-width: 721px)').matches) input.focus();
     if (!opts.silent) {
-      window.paTrack && window.paTrack('creation_step_viewed', { template: slug, step: step + 1, field: fields[step] && fields[step].id });
+      window.paTrack && window.paTrack('creation_step_viewed', { template: slug, step: step + 1, field: steps[step].querySelector('[data-field]')?.dataset.field });
     }
     saveLocal();
   }
 
-  function fieldEl(i) { return steps[i] ? steps[i].querySelector('[data-field]') : null; }
-
-  function setFromInput(i) {
-    var el = fieldEl(i);
+  var photoRequests = new Map();
+  function setFromInput(el) {
     if (!el) return true;
     var fid = el.dataset.field;
     if (el.type === 'file') {
       var file = el.files && el.files[0];
       if (file) {
-        var reader = new FileReader();
-        reader.onload = function () {
-          images[fid] = reader.result;
-          var nameEl = document.getElementById('uploadName');
-          if (nameEl) { nameEl.hidden = false; nameEl.textContent = file.name; }
-          refreshPreview(); saveAll();
-        };
-        reader.readAsDataURL(file);
+        var request = new Promise(function (resolve) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            if (el.files && el.files[0] === file) {
+              images[fid] = reader.result;
+              var nameEl = el.closest('.uploadbox').querySelector('.uploadbox__file');
+              nameEl.hidden = false;
+              nameEl.textContent = file.name;
+              refreshPreview(); saveAll();
+            }
+            resolve();
+          };
+          reader.onerror = resolve;
+          reader.readAsDataURL(file);
+        });
+        photoRequests.set(fid, request);
+        request.finally(function () {
+          if (photoRequests.get(fid) === request) photoRequests.delete(fid);
+        });
       } else if (values[fid] && !images[fid]) { images[fid] = values[fid]; }
       return true;
     }
@@ -155,15 +174,13 @@
   }
 
   /* seed restored values into the DOM */
-  steps.forEach(function (s, i) {
-    var el = s.querySelector('[data-field]');
-    if (!el) return;
+  form.querySelectorAll('[data-field]').forEach(function (el) {
     var fid = el.dataset.field;
     var v = images[fid] || values[fid];
     if (el.type === 'file') {
       if (v) {
         images[fid] = v;
-        var nameEl = document.getElementById('uploadName');
+        var nameEl = el.closest('.uploadbox').querySelector('.uploadbox__file');
         if (nameEl) { nameEl.hidden = false; nameEl.textContent = 'Photo added ✓'; }
       }
     } else if (values[fid]) {
@@ -183,20 +200,23 @@
     venue: 'Add a venue to continue.',
   };
   function validateStep() {
-    var el = fieldEl(step);
-    if (!el) return true;
-    var f = fields[step] || {};
-    var err = steps[step].querySelector('.bstep__err');
-    if (el.type === 'file') return true; // photo optional everywhere in generic builder
-    var v = (el.value || '').trim();
-    if (f.required && !v) {
-      if (err) { err.textContent = FRIENDLY[f.id] || 'This one\u2019s needed to continue.'; err.hidden = false; }
-      el.style.borderBottomColor = 'var(--accent)';
-      el.focus();
-      return false;
+    for (var el of steps[step].querySelectorAll('[data-field]')) {
+      var f = fields[el.dataset.field];
+      var err = document.getElementById('err_' + f.id);
+      var value = el.type === 'file' ? (images[f.id] || el.files?.length) : (el.value || '').trim();
+      var message = f.required && !value ? FRIENDLY[f.id] || 'Fill in this field to continue.' :
+        el.validity.typeMismatch ? 'Enter a valid link.' : '';
+      if (err) {
+        err.textContent = message;
+        err.hidden = !message;
+      }
+      if (message) el.setAttribute('aria-invalid', 'true');
+      else el.removeAttribute('aria-invalid');
+      if (message) {
+        el.focus();
+        return false;
+      }
     }
-    if (err) err.hidden = true;
-    el.style.borderBottomColor = '';
     return true;
   }
 
@@ -205,6 +225,7 @@
     var el = e.target;
     if (!el.dataset || !el.dataset.field) return;
     if (el.type === 'file') return; // handled in change
+    anchorField = el.dataset.field;
     values[el.dataset.field] = el.value;
     refreshPreview();
     saveAll();
@@ -216,7 +237,7 @@
   form.addEventListener('change', function (e) {
     var el = e.target;
     if (!el.dataset || !el.dataset.field) return;
-    setFromInput(step);
+    setFromInput(el);
     refreshPreview();
     saveAll();
   });
@@ -229,7 +250,7 @@
 
   btnNext.addEventListener('click', function () {
     if (!validateStep()) return;
-    window.paTrack && window.paTrack('creation_step_completed', { template: slug, step: step + 1, field: fields[step] && fields[step].id });
+    window.paTrack && window.paTrack('creation_step_completed', { template: slug, step: step + 1, field: steps[step].querySelector('[data-field]')?.dataset.field });
     if (step < total - 1) {
       showStep(step + 1);
       refreshPreview();
@@ -238,18 +259,15 @@
     /* final step → the existing preview/publish flow */
     btnNext.disabled = true; btnNext.textContent = 'Preparing\u2026';
     window.paTrack && window.paTrack('final_preview_opened', { template: slug });
-    fetch('/api/drafts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: draftId, template: slug, customer_data: collectData() })
-    }).then(function (r) { return r.json(); }).then(function (res) {
+    clearTimeout(saveTimer);
+    Promise.all(photoRequests.values()).then(saveServer).then(function (res) {
       if (res && res.id) {
         try { localStorage.removeItem(LS_KEY); } catch (e) {}
         window.location.href = '/preview/' + res.id;
       } else { throw new Error('no id'); }
     }).catch(function () {
       btnNext.disabled = false; btnNext.innerHTML = 'Preview my Paigaam &rarr;';
-      var err = steps[step].querySelector('.bstep__err');
+      var err = steps[step].querySelector('[data-step-error]');
       if (err) { err.textContent = 'Something went quiet — please try again.'; err.hidden = false; }
     });
   });

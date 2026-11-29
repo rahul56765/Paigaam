@@ -11,7 +11,7 @@
   }
   function start(order,opts){
     if(order.alreadyPaid)return Promise.resolve({url:order.url,alreadyPaid:true});
-    return loadSdk().then(function(){return new Promise(function(resolve,reject){var rzp=new window.Razorpay({key:order.keyId,order_id:order.orderId,name:order.name||'Paigaam',description:order.description||'Your Paigaam',theme:{color:'#8F1018'},prefill:{name:opts.prefillName||order.prefillName||''},handler:function(response){fetch('/api/razorpay/verify',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(response)}).then(function(r){return r.json().then(function(value){if(!r.ok)throw {code:value.error||'verify_failed',message:value.message||''};return value;});}).then(function(result){if(result&&result.url)return resolve({url:result.url});reject({code:'verify_failed'});}).catch(function(error){reject(error.code?error:{code:'network'});});},modal:{ondismiss:function(){reject({code:'dismissed'});}}});rzp.open();});});
+    return loadSdk().then(function(){return new Promise(function(resolve,reject){var rzp=new window.Razorpay({key:order.keyId,order_id:order.orderId,name:order.name||'Paigaam',description:order.description||'Your Paigaam',theme:{color:'#3F303D'},prefill:{name:opts.prefillName||order.prefillName||''},handler:function(response){fetch('/api/razorpay/verify',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(response)}).then(function(r){return r.json().then(function(value){if(!r.ok)throw {code:value.error||'verify_failed',message:value.message||''};return value;});}).then(function(result){if(result&&result.url)return resolve({url:result.url});reject({code:'verify_failed'});}).catch(function(error){reject(error.code?error:{code:'network'});});},modal:{ondismiss:function(){reject({code:'dismissed'});}}});rzp.open();});});
   }
   function open(opts){
     opts=opts||{};var existing=opts.order||null;if(existing&&existing.alreadyPaid)return Promise.resolve({url:existing.url,alreadyPaid:true});
@@ -25,7 +25,7 @@
       if(existing&&choice.quote&&(choice.quote.reuse_existing_order===true||opts.inlineCoupon===true)&&Number(existing.amount)===Number(choice.quote.amount_paise)&&String(existing.currency||'INR')===String(choice.quote.currency))return existing;
       if(existing&&(!choice.quote||choice.skip))return existing;
       return fetchOrder(opts.orderEndpoint,finalId,opts);
-    }).then(function(order){return start(order,opts);});
+    }).then(function(order){return start(order,opts);}).then(function(result){if(context.product_type==='paigaam'&&window.PaigaamOpenSuccess)window.PaigaamOpenSuccess(result.url);return result;});
   }
   window.PaigaamPay={open:open,paigaamId:paigaamId,errorMessage:function(error){return window.PaigaamCouponError?window.PaigaamCouponError(error):'';}};
 })();

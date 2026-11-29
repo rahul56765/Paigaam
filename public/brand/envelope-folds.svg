@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 220">
+  <defs>
+    <linearGradient id="left" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f1ddeb"/><stop offset=".46" stop-color="#dcc0d9"/><stop offset="1" stop-color="#9d7498"/>
+    </linearGradient>
+    <linearGradient id="right" x1="1" x2=".18" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#efdce9"/><stop offset=".5" stop-color="#d7b7d1"/><stop offset="1" stop-color="#956c91"/>
+    </linearGradient>
+    <linearGradient id="bottom" x1=".4" x2=".58" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fae9f4"/><stop offset=".4" stop-color="#dfc3da"/><stop offset=".88" stop-color="#c3a0bd"/><stop offset="1" stop-color="#a783a4"/>
+    </linearGradient>
+    <linearGradient id="trim" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff2f8"/><stop offset="1" stop-color="#c09cba"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#left)" d="M2 4 282 147 2 217Z"/>
+  <path fill="url(#right)" d="M558 4 278 147 558 217Z"/>
+  <path fill="#825e7e" fill-opacity=".25" d="m5 217 245-139 30 10 31-10 244 139Z"/>
+  <path fill="url(#bottom)" stroke="url(#trim)" stroke-width="2" d="M7 216 244 91q36-20 72 0l237 125q3 2-3 2H10q-6 0-3-2Z"/>
+  <path fill="none" stroke="#fbebf4" stroke-opacity=".65" stroke-width="2" d="M3 6 163 91m394-85L396 91"/>
+</svg>

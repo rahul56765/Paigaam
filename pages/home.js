@@ -1,7 +1,6 @@
 'use strict';
-const { page, esc } = require('../lib/layout');
-const { templateCard, motifSVG } = require('./homeCards');
-const { OCCASIONS, occasionForCategory } = require('../lib/occasions');
+const { esc } = require('../lib/layout');
+const { storefrontPage, categories, card, brandMark, wave, icon, categoryKey } = require('../lib/storefront');
 
 /** Decorative line-art marks for the occasion cards (ivory ink on dark). */
 function occArt(slug) {
@@ -45,159 +44,85 @@ function occasionCard(o, i, countByOccasion) {
 </a>`;
 }
 
-/**
- * Trending card: whole card is one link to the template detail page.
- * Live miniature (same engine as collection cards), muted by construction —
- * template audio/video only ever plays after an explicit tap inside the
- * template page itself.
- */
-function trendingCard(t) {
-  const cfg = t.config || {};
-  const theme = cfg.theme || {};
-  const custom = cfg.custom || t.custom;
-  const frameSrc = custom ? (cfg.appPath || t.appPath || '/') : `/template-view/${esc(t.slug)}`;
-  const free = Number(t.price) === 0;
-  return `<a class="trend-card reveal" href="/templates/${esc(t.slug)}"
-     data-track="trending_template_clicked" data-template="${esc(t.slug)}"
-     aria-label="Open the ${esc(t.name)} Paigaam">
-  <span class="trend-card__frame" style="background:${esc(theme.bg || '#F4EADD')}">
-    <iframe class="tcard__live" src="${esc(frameSrc)}" title="Preview of the ${esc(t.name)} Paigaam" loading="lazy" scrolling="no" tabindex="-1" aria-hidden="true" sandbox="allow-same-origin allow-scripts"></iframe>
-    <span class="tcard__fallback" aria-hidden="true">${motifSVG(theme.motif, theme.accent || '#8F1018')}</span>
-    <span class="trend-card__flame" aria-hidden="true">&#128293;</span>
-  </span>
-  <span class="trend-card__meta">
-    <span class="trend-card__row">
-      <span class="trend-card__name">${esc(t.name)}</span>
-      ${free ? '<span class="tcard__price tcard__price--free">FREE</span>' : `<span class="tcard__price">&#8377;${esc(t.price)}</span>`}
-    </span>
-    <span class="trend-card__desc">${esc(t.description || t.category)}</span>
-    <span class="trend-card__occ">${esc(t.category)}</span>
-  </span>
-</a>`;
+const stepArt = [
+  '<rect x="13" y="12" width="66" height="42" rx="5" fill="#fcfaf9"/><path fill="#e9d5e6" stroke="none" d="M20 20h15v11H20zm19 0h15v11H39zm19 0h14v11H58zM20 35h15v11H20zm19 0h15v11H39zm19 0h14v11H58z"/><path fill="#94758f" d="M7 54h78l-5 5H11z"/><path class="stationery-cursor" fill="#f5ebf3" d="m72 43 20 8-8 2 4 8-4 2-5-8-4 6z"/>',
+  '<g transform="rotate(14 54 32)" class="stationery-photo-back"><rect x="37" y="12" width="43" height="39" rx="2" fill="#f5ebf3"/><path fill="#94758f" stroke="none" d="m41 46 10-12 9 6 8-12 8 18Z"/></g><g transform="rotate(-12 41 34)"><rect x="20" y="13" width="46" height="42" rx="2" fill="#fcfaf9"/><rect x="25" y="18" width="36" height="32" fill="#e9d5e6" stroke="none"/><path fill="#94758f" stroke="none" d="m25 47 10-12 9 8 7-13 10 17Z"/><circle cx="51" cy="25" r="3" fill="#fff" stroke="none"/></g>',
+  '<rect x="14" y="13" width="65" height="42" rx="4" fill="#fcfaf9"/><path fill="#60425a" d="M15 18q0-4 4-4h55q4 0 4 4v4H15Z"/><path stroke="#e9d5e6" d="M20 18h2m4 0h2m4 0h2"/><path fill="#e9d5e6" stroke="none" d="M20 27h19v10H20zm23 0h28v10H43zM20 41h19v8H20z"/><path fill="#f5ebf3" d="M51 46s9-10 19-10 19 10 19 10-9 10-19 10-19-10-19-10Z"/><circle cx="70" cy="46" r="5" fill="#60425a"/>',
+  '<rect x="13" y="15" width="66" height="39" rx="6" fill="#94758f"/><path stroke="#e9d5e6" d="M20 42h11m5 0h11m-27-7h27m-23-13h7v7h-7z"/><circle cx="73" cy="48" r="12" fill="#60425a" stroke="#f5ebf3"/><path class="stationery-check" stroke="#fff" d="m67 48 4 4 7-8"/>',
+  '<path fill="#e9d5e6" d="M35 31 26 41a8 8 0 0 1-11-11l8-9a8 8 0 0 1 11 0m-7 16 9-10a8 8 0 0 1 11 11l-8 9a8 8 0 0 1-11 0"/><rect x="53" y="16" width="30" height="30" rx="3" fill="#fcfaf9"/><path fill="#60425a" stroke="none" d="M57 20h9v9h-9zm13 0h9v9h-9zM57 33h9v9h-9zm13 0h4v4h-4zm5 5h4v4h-4z"/><path stroke="#fcfaf9" d="M61 24h1m12 0h1m-14 13h1"/>',
+];
+
+function how() {
+  const labels = ['Select', 'Personalise', 'Preview', 'Payment', 'Share'];
+  return `<section class="stationery-how" id="how">
+  ${wave()}
+  <div class="stationery-wrap">
+    <h2 class="stationery-lined"><span><em>How It Works</em></span></h2>
+    <ol class="stationery-steps" data-how>
+      <svg class="stationery-steps__thread" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26Q63 47 125 26T250 26t125 0 125 0 125 0 125 0 125 0 125 0" fill="none" stroke="currentColor" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/></svg>
+      ${labels.map((label, index) => `<li style="--step:${index}"><span class="stationery-steps__number">0${index + 1}</span><svg viewBox="0 0 100 67" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${stepArt[index]}</svg><strong>${label}</strong></li>`).join('')}
+    </ol>
+  </div>
+</section>`;
+}
+
+function seal(dove = false) {
+  return `<span class="stationery-seal" aria-hidden="true">${dove ? brandMark() : '<span class="stationery-seal__letter">P</span>'}</span>`;
+}
+
+function ribbon(announcements) {
+  if (!announcements.length) return '';
+  const links = announcements.map(({ text, url }) => url
+    ? `<a href="${esc(url)}">${esc(text)}</a>`
+    : `<span>${esc(text)}</span>`).join('<i aria-hidden="true">✦</i>');
+  return `<section class="stationery-ribbon" aria-label="Announcements">
+    <div class="stationery-ribbon__inner">
+      ${seal(true)}
+      <div class="stationery-ribbon__window"><div class="stationery-ribbon__track"><div class="stationery-ribbon__items">${links}</div></div></div>
+      <button type="button" class="stationery-ribbon__toggle" aria-label="Pause announcements" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
+    </div>
+  </section>`;
 }
 
 function home(templates, opts = {}) {
-  const featured = templates.slice(0, 6);
-  const trending = Array.isArray(opts.trending) ? opts.trending : [];
-  const counts = {};
-  for (const t of templates) {
-    const occ = occasionForCategory(t.category);
-    if (occ) counts[occ.slug] = (counts[occ.slug] || 0) + 1;
-  }
-  const countByOccasion = {};
-  for (const o of OCCASIONS) countByOccasion[o.slug] = counts[o.slug] || 0;
-
-  return page('Make your moments worth remembering — Paigaam', `
+  const lead = ['birthday', 'wedding', 'anniversary'].map(key => templates.find(tpl => categoryKey(tpl) === key)).filter(Boolean);
+  const carousel = [...lead, ...templates.filter(tpl => !lead.includes(tpl))];
+  return storefrontPage('Customizable Digital Invitation Websites — Paigaam', `
 <main>
-  <!-- HERO: dark editorial, left copy / right device mockup -->
-  <section class="hero--dark">
-    <div class="wrap">
-      <div class="hero__copy reveal in">
-        <span class="hero__eyebrow">Paigaam &middot; Digital experiences, made personal</span>
-        <h1>Make your moments<br><em>worth remembering.</em></h1>
-        <p class="hero__lede">Beautiful digital invitations, surprises and little messages made for the people who matter. Choose a design, make it theirs, and share it as a link they'll keep.</p>
-        <div class="hero__ctas">
-          <a class="btn btn--primary" href="/templates" data-track="cta_click" data-label="hero_create">Create your Paigaam &rarr;</a>
-          <a class="btn btn--outline" href="/templates" data-track="cta_click" data-label="hero_explore">Explore templates</a>
-        </div>
-        <div class="hero__micro" aria-hidden="true">
-          <span><i>&#10022;</i> Instant link</span>
-          <span><i>&#10022;</i> Personalised in minutes</span>
-          <span><i>&#10022;</i> Made for WhatsApp</span>
-        </div>
+  <section class="stationery-hero">
+    <div class="stationery-wrap">
+      <div class="stationery-envelope" aria-hidden="true">
+        <div class="stationery-envelope__flap"></div>
+        <div class="stationery-envelope__back"></div>
+        <div class="stationery-envelope__letter">${brandMark()}<span>SENDING<br>LOVE<br>ALWAYS</span></div>
+        <img class="stationery-envelope__folds" src="/brand/envelope-folds.svg" alt="" width="560" height="220" fetchpriority="high">
+        ${seal()}
       </div>
-      <div class="hero__device reveal in" style="transition-delay:150ms" aria-hidden="true">
-        <div class="phone">
-          <div class="phone__screen">
-            <iframe title="Preview of a Paigaam experience" src="/template-view/${esc(featured[0] ? featured[0].slug : 'saalgirah')}" style="width:100%;height:100%;border:0" loading="lazy" scrolling="no" tabindex="-1" sandbox="allow-same-origin allow-scripts"></iframe>
-          </div>
-        </div>
+      <div class="stationery-hero__copy">
+        <h1>Customizable Digital <em>Invitation Websites</em></h1>
+        <p class="stationery-lined"><span>FOR ALL YOUR SPECIAL OCCASIONS</span></p>
       </div>
+      <a class="stationery-button stationery-button--hero" href="/templates" data-track="cta_click" data-label="hero_explore">Explore Templates ${icon('right')}</a>
     </div>
   </section>
-
-  <!-- TRENDING: what people are opening right now — exactly 2, side by side -->
-  ${trending.length >= 2 ? `
-  <section class="section section--dark" id="trending">
-    <div class="wrap">
-      <div class="section__head reveal">
-        <span class="kicker">Trending now</span>
-        <h2 class="section__title">The two everyone's opening</h2>
-        <p class="section__sub">Live from what people are creating and sharing this week.</p>
+  ${ribbon(opts.announcements || [])}
+  <section class="stationery-collection" id="featured" data-category-region>
+    ${wave()}
+    <div class="stationery-wrap">
+      <h2 class="stationery-lined"><span>Explore <em>Templates</em></span></h2>
+      <p class="stationery-collection__intro">Find the perfect invitation for your occasion.</p>
+      ${categories('all', value => '/templates' + (value === 'all' ? '' : '?occasion=' + value))}
+      <div class="stationery-carousel">
+        <button class="stationery-carousel__arrow" type="button" data-carousel-direction="-1" aria-label="Previous templates">${icon('left')}</button>
+        <div class="stationery-carousel__track" data-carousel>${carousel.map((tpl, index) => card(tpl, { compact: true, eager: index < 3 })).join('')}</div>
+        <button class="stationery-carousel__arrow" type="button" data-carousel-direction="1" aria-label="Next templates">${icon('right')}</button>
       </div>
-      <div class="trend-grid">
-        ${trending.map(t => trendingCard(t)).join('')}
-      </div>
-    </div>
-  </section>` : ''}
-
-  <!-- OCCASIONS: dark, immediate discovery -->
-  <section class="section section--dark" id="occasions">
-    <div class="wrap">
-      <div class="section__head reveal">
-        <span class="kicker">The occasion</span>
-        <h2 class="section__title">Made for every little moment</h2>
-        <p class="section__sub">Begin with the moment — we'll show you what fits it.</p>
-      </div>
-      <div class="occ-grid">
-        ${OCCASIONS.map((o, i) => occasionCard(o, i, countByOccasion)).join('')}
-      </div>
-      <div style="text-align:center;margin-top:46px" class="reveal">
-        <a class="btn btn--outline" href="/occasions">All occasions</a>
-      </div>
+      <p class="stationery-empty" data-empty${templates.length ? ' hidden' : ''}>No templates in this category yet.</p>
+      <a class="stationery-button stationery-button--outline stationery-collection__all" href="/templates" data-track="cta_click" data-label="featured_all">View All Templates ${icon('right')}</a>
     </div>
   </section>
-
-  <!-- EXPLANATION: ivory, emotional -->
-  <section class="statement" id="why">
-    <span class="kicker reveal">Not just an invitation</span>
-    <blockquote class="reveal">Sometimes, a message deserves more than a text.</blockquote>
-    <p class="reveal">A Paigaam is a small, personal page on the web — names, photographs, music and motion, woven around your words. You make it in minutes. They open it like a gift.</p>
-  </section>
-
-  <!-- FEATURED: ivory, direct create -->
-  <section class="section section--tint" id="featured">
-    <div class="wrap">
-      <div class="section__head reveal">
-        <span class="kicker">The collection</span>
-        <h2 class="section__title">Made to be remembered</h2>
-        <p class="section__sub">Each design is a keepsake — waiting for your names, your date, your words.</p>
-      </div>
-      <div class="cards cards--6">
-        ${featured.map(t => templateCard(t)).join('')}
-      </div>
-      <div style="text-align:center;margin-top:60px" class="reveal">
-        <a class="btn btn--primary" href="/templates" data-track="cta_click" data-label="featured_all">See all Paigaams</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- HOW IT WORKS: three steps -->
-  <section class="section" id="how">
-    <div class="wrap">
-      <div class="section__head reveal">
-        <span class="kicker">How it works</span>
-        <h2 class="section__title">Three gentle steps</h2>
-        <p class="section__sub">From choosing to sharing — most people finish in under ten minutes.</p>
-      </div>
-      <div class="steps">
-        <div class="step reveal"><span class="step__no">01</span><h3>Choose your experience</h3><p>Pick a design that feels like the moment — invitation, letter, game or surprise.</p></div>
-        <div class="step reveal" style="transition-delay:120ms"><span class="step__no">02</span><h3>Personalise your message</h3><p>Add their name, your words, a photograph. Watch it come alive as you type.</p></div>
-        <div class="step reveal" style="transition-delay:240ms"><span class="step__no">03</span><h3>Share your Paigaam</h3><p>Receive your own link and QR. Send it on WhatsApp, when it feels right.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- FINAL CTA: cream -->
-  <section class="final-cta">
-    <span class="kicker reveal">One more thing</span>
-    <h2 class="reveal">Some things are better when they're personal.</h2>
-    <p class="reveal">Create something they'll remember.</p>
-    <div class="reveal">
-      <a class="btn btn--primary" href="/templates" data-track="cta_click" data-label="final_create">Create your Paigaam &rarr;</a>
-    </div>
-  </section>
-</main>`, { current: '/' });
+  ${how()}
+</main>`, { current: '/', surface: 'home', brand: 'home' });
 }
 
-module.exports = { home, occasionCard, occArt, trendingCard };
+module.exports = { home, occasionCard, occArt };

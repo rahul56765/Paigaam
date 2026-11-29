@@ -51,23 +51,16 @@ test('occasions registry: SEO title + description present for every occasion', (
 
 const templates = TEMPLATES.map(t => ({ ...t, config: t.config || {} }));
 
-test('homepage: dark hero, occasion grid, featured cards with direct Create, final CTA', () => {
-  const html = home(templates);
-  assert.ok(html.includes('hero--dark'), 'dark hero');
-  assert.ok(html.includes('Make your moments'), 'hero headline');
-  assert.ok(html.includes('worth remembering'), 'hero italic line');
-  assert.ok(html.includes('occ-grid'), 'occasion grid');
-  assert.ok(html.includes('data-track="occasion_clicked"'), 'occasion click tracking');
-  assert.ok(html.includes('template_create_clicked'), 'direct create CTAs on cards');
-  assert.ok(html.includes('final-cta'), 'final CTA section');
-  assert.ok(html.includes("Some things are better when they're personal"), 'final CTA copy');
-  assert.ok(html.includes('Three gentle steps'), 'how it works');
-  assert.ok(!html.includes('Sign in'), 'no visible sign-in (admin stays hidden)');
-});
-
-test('homepage: occasion counts render', () => {
-  const html = home(templates);
-  assert.ok(html.includes('occ-card__count'), 'design counts on occasion cards');
+test('homepage presents the stationery envelope, live catalogue categories and all five steps', () => {
+  const html = home(templates, { announcements: [{ text: 'Explore the collection', url: '/templates' }] });
+  assert.match(html, /stationery-envelope__letter/);
+  assert.match(html, /Customizable Digital <em>Invitation Websites/);
+  assert.match(html, /data-carousel/);
+  assert.match(html, /Wedding Invitation/);
+  assert.match(html, /Pause announcements/);
+  assert.match(html, /How It Works/);
+  assert.match(html, /Personalise/);
+  assert.doesNotMatch(html, /<iframe|Sign in/);
 });
 
 test('occasionCard: links to /templates/<occasion>', () => {
@@ -88,26 +81,25 @@ test('templateCard: FREE label, badges, create + preview actions', () => {
   assert.ok(!paid.includes('pill--free'), 'no free pill on paid');
 });
 
-test('gallery: server-side filtering by occasion, price and search', () => {
-  const occ = gallery(templates, { occasion: 'birthday' });
-  const occGrid = occ.slice(occ.indexOf('id="tplGrid"'));
-  assert.ok(occGrid.includes('data-occasion="birthday"'), 'only birthday cards rendered');
-  assert.ok(!occGrid.includes('data-occasion="wedding"'), 'no wedding cards');
+test('gallery applies search, prices and the initial category on the server', () => {
+  const birthday = gallery(templates, { occasion: 'birthday' });
+  const wedding = templates.find(t => t.category === 'Wedding');
+  assert.ok(birthday.includes(`data-slug="${wedding.slug}" hidden`), 'server hides wedding cards while keeping immediate category switching');
   const free = gallery(templates, { price: 'free' });
-  const freeGrid = free.slice(free.indexOf('id="tplGrid"'));
-  assert.ok(freeGrid.includes('>FREE<'), 'free filter shows only free');
-  assert.ok(!freeGrid.includes('&#8377;499'), 'no paid cards');
+  assert.match(free, /<strong>Free<\/strong>/);
+  assert.doesNotMatch(free, /₹ 499<\/strong>/);
   const search = gallery(templates, { q: 'ganpati' });
-  assert.ok(search.includes('matching'), 'count line mentions the query');
+  assert.match(search, /name="q" value="ganpati"/);
   const empty = gallery(templates, { q: 'zzzqqqxxx' });
-  assert.ok(empty.includes('grid-empty'), 'empty state present');
+  assert.match(empty, /No templates match these filters/);
 });
 
-test('gallery: search box, occasion + price + sort filter chips', () => {
-  const html = gallery(templates, {});
-  assert.ok(html.includes('Search templates...'), 'search placeholder');
-  assert.ok(html.includes('aria-pressed'), 'filter pressed state');
-  assert.ok(html.includes('mobile-filters'), 'mobile filter selects');
+test('gallery has accessible search, category links and price sorting', () => {
+  const html = gallery(templates);
+  assert.match(html, /type="search" name="q"/);
+  assert.match(html, /data-category="all" aria-current="true"/);
+  assert.match(html, /name="price"/);
+  assert.match(html, /name="sort"/);
 });
 
 test('occasion landing page: SEO head, breadcrumbs + ItemList JSON-LD, cards', () => {
@@ -134,12 +126,12 @@ test('legal pages: privacy, terms, refund', () => {
   assert.equal(legalPage('nope'), null, 'unknown page is null');
 });
 
-test('template detail: sticky mobile CTA, FREE price, tracking, canonical', () => {
+test('template detail: device choices, free price, tracking and canonical', () => {
   const t = templates.find(x => x.slug === 'saalgirah');
   const html = templateDetail(t, { baseUrl: 'http://127.0.0.1:4321' });
-  assert.ok(html.includes('sticky-cta'), 'sticky mobile create bar');
-  assert.ok(html.includes('FREE'), 'free price label');
-  assert.ok(html.includes('Create this Paigaam'), 'conversion CTA copy');
+  assert.match(html, /data-device="tablet"/);
+  assert.match(html, /<strong>Free<\/strong>/);
+  assert.match(html, /Create Paigaam/);
   assert.ok(html.includes('rel="canonical" href="http://127.0.0.1:4321/templates/saalgirah"'), 'canonical');
   assert.ok(html.includes('/saalgirah/demo'), 'live demo preview iframe');
 });
@@ -212,52 +204,35 @@ test('trending: picks the 2 most-engaged templates; falls back 7d → 30d → cu
   assert.ok(!pickTrending([A, B, C], ghost, ghost, ghost).some(t => t.slug === 'ghost'), 'unknown slugs ignored');
 });
 
-test('trending: exactly 2 cards on the homepage, side by side, direct to template page', () => {
-  const { pickTrending } = require('../lib/trending');
-  const tpls = TEMPLATES.map(t => ({ ...t, config: { name: t.name, fields: t.fields, theme: t.theme } }));
-  const rows = [{ slug: tpls[0].slug, event: 'template_opened', n: 7 }, { slug: tpls[1].slug, event: 'template_viewed', n: 4 }];
-  const trending = pickTrending(tpls, rows, rows, rows);
-  const html = home(tpls, { trending });
-  assert.equal((html.match(/trend-card__name/g) || []).length, 2, 'exactly 2 trending cards');
-  assert.ok(html.includes('id="trending"'), 'trending section present');
-  assert.ok(html.includes('data-track="trending_template_clicked"'), 'trending click tracked');
-  assert.ok(html.includes(`href="/templates/${tpls[0].slug}"`), 'card links directly to template page');
-  // no data → section falls back to newest (still renders 2)
-  const html2 = home(tpls, { trending: pickTrending(tpls, [], [], []) });
-  assert.equal((html2.match(/trend-card__name/g) || []).length, 2, 'fallback still renders 2 cards');
+test('home carousel contains actual template links we can filter without loading demos', () => {
+  const html = home(templates);
+  assert.equal((html.match(/ data-card /g) || []).length, templates.length);
+  assert.match(html, /aria-label="Next templates"/);
+  assert.ok(html.includes(`href="/templates/${templates[0].slug}"`));
+  assert.doesNotMatch(html, /<iframe/);
 });
 
-test('collection: 2-up grid markup, newest first, price + description on card, sort options', () => {
-  const tpls = TEMPLATES.map(t => ({ ...t, config: { name: t.name, fields: t.fields, theme: t.theme } }));
-  const html = gallery(tpls, {});
-  assert.ok(html.includes('cards--grid'), 'compact grid class');
-  assert.ok(html.includes('tcard__desc'), 'one-line description on card');
-  assert.ok(html.includes('data-slug="' + tpls[0].slug + '"'), 'newest template first (created_at DESC)');
-  // sort options present
-  assert.ok(html.includes('sort=price-asc') && html.includes('sort=price-desc') && html.includes('sort=popular'), 'sort options');
-  // quick preview modal + tracking
-  assert.ok(html.includes('id="quickPreview"'), 'quick preview modal');
-  assert.ok(html.includes('data-qp='), 'cards carry quick-preview payload');
-  assert.ok(html.includes('template_collection_viewed'), 'collection viewed event');
-  assert.ok(html.includes('Create this Paigaam'), 'modal primary CTA');
+test('collection displays persisted catalogue order and Preview and Create links', () => {
+  const html = gallery(templates);
+  assert.match(html, /stationery-grid/);
+  assert.ok(html.includes('data-slug="' + templates[0].slug + '"'));
+  assert.match(html, /value="price-asc"/);
+  assert.match(html, /value="price-desc"/);
+  assert.match(html, /value="popular"/);
+  assert.ok(html.includes(`href="/create/${templates[0].slug}"`));
+  assert.ok(html.includes(`href="/templates/${templates[0].slug}"`));
 });
 
-test('builder: one field per step from schema, friendly prompts, no legacy form', () => {
+test('builder groups editable schema fields and preserves the draft and preview engine', () => {
   const { createPage } = require('../pages/create');
-  const tpl = { ...TEMPLATES.find(t => t.slug === 'noor'), config: { name: 'Noor', fields: TEMPLATES.find(t => t.slug === 'noor').fields, theme: TEMPLATES.find(t => t.slug === 'noor').theme } };
+  const noor = TEMPLATES.find(t => t.slug === 'noor');
+  const tpl = { ...noor, config: { fields: noor.fields, theme: noor.theme } };
   const html = createPage(tpl, null, null);
-  const fields = tpl.config.fields;
-  assert.equal((html.match(/bstep__q/g) || []).length, fields.length, 'one step per field');
-  assert.ok(html.includes('STEP 01 OF 0' + fields.length), 'step counter');
-  assert.ok(/Who is this Paigaam for\?/.test(html) || /What&#39;s the bride&#39;s name\?/.test(html), 'friendly prompt');
-  assert.ok(html.includes('Preview my Paigaam') || html.includes('builder.js'), 'final CTA copy (set client-side)');
-  assert.ok(!html.includes('stepbar'), 'legacy group stepbar gone');
-  assert.ok(html.includes('/js/builder.js'), 'builder engine loaded');
-  assert.ok(html.includes('localStorage') === false, 'no server-side localStorage assumptions');
-  // boot payload carries the schema for the client
-  assert.ok(html.includes('PAIGAAM_BOOT'), 'boot payload');
-  // required marker only where required
-  assert.ok(html.includes('(optional)'), 'optional fields marked');
+  assert.match(html, /Add Your Details/);
+  assert.match(html, /Add Photos/);
+  for (const field of noor.fields) assert.ok(html.includes(`data-field="${field.id}"`));
+  assert.match(html, /PAIGAAM_BOOT/);
+  assert.match(html, /\/js\/builder\.js/);
 });
 
 test('builder: autosave keys + draft restore round-trip', () => {

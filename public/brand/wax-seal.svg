@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <defs>
+    <radialGradient id="wax" cx=".32" cy=".19" r=".92">
+      <stop stop-color="#b58aa9"/><stop offset=".28" stop-color="#855476"/><stop offset=".67" stop-color="#60425a"/><stop offset="1" stop-color="#3f303d"/>
+    </radialGradient>
+    <radialGradient id="face" cx=".35" cy=".29" r=".74">
+      <stop stop-color="#906981"/><stop offset=".76" stop-color="#694760"/><stop offset="1" stop-color="#493346"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".8" y2="1">
+      <stop stop-color="#e0bccf"/><stop offset=".24" stop-color="#a47a98"/><stop offset=".58" stop-color="#533b51"/><stop offset=".83" stop-color="#b38aab"/><stop offset="1" stop-color="#4d354a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#wax)" stroke="url(#rim)" stroke-width="2.2" d="M72 8c12 3 20-5 31 1 10 5 11 15 19 21 11 8 15 16 12 28-3 9 4 17 2 29-2 12-12 16-18 24-6 8-8 18-20 22-9 3-19-1-28 1-12 3-21 2-30-5-7-6-17-6-23-15-6-9-3-18-7-28-5-11-4-20 0-29 5-10 3-20 11-28 7-8 17-8 25-14 9-6 15-10 26-7Z"/>
+  <circle cx="72" cy="71" r="51" fill="#3f303d" opacity=".45"/>
+  <circle cx="72" cy="70" r="46.5" fill="url(#face)" stroke="url(#rim)" stroke-width="4"/>
+  <circle cx="72" cy="70" r="42" fill="none" stroke="#d4afc7" stroke-opacity=".4" stroke-width="1"/>
+</svg>

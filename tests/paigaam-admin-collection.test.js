@@ -36,7 +36,7 @@ test('template editor supports frame capture and image uploads for collection ar
   assert.doesNotThrow(() => new Function(captureScript), 'thumbnail editor script must parse in the browser');
 });
 
-test('collection cards and quick looks stay static and silent until a visitor opens a full preview', () => {
+test('collection cards stay static and silent until a visitor opens a preview', () => {
   const common = { slug: 'noor', name: 'Noor', category: 'Wedding', price: 499, config: { theme: { bg: '#fff', accent: '#900' } } };
   const withThumb = templateCard({ ...common, thumbnail_url: 'data:image/jpeg;base64,abc' });
   assert.match(withThumb, /class="tcard__poster"/);
@@ -47,6 +47,6 @@ test('collection cards and quick looks stay static and silent until a visitor op
   assert.match(withoutThumb, /class="tcard__fallback"/);
   const collection = gallery([{ ...common, thumbnail_url: '' }]);
   assert.doesNotMatch(collection, /<iframe/i);
-  assert.match(collection, /Paigaam design preview/);
-  assert.match(collection, /qpmFrame\.replaceChildren\(\)/);
+  assert.match(collection, /aria-label="Preview Noor"/);
+  assert.match(collection, /href="\/templates\/noor"/);
 });

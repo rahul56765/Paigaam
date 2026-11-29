@@ -7,6 +7,7 @@ const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const customerContact = require('./lib/customerContact');
 
 // DATA_DIR env lets a host mount a persistent volume (e.g. Render disk, Railway
 // volume) so the SQLite file survives redeploys. If the configured dir can't be
@@ -120,6 +121,16 @@ CREATE TABLE IF NOT EXISTS events (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_events_name ON events(event);
+CREATE TABLE IF NOT EXISTS ribbon_announcements (
+  id TEXT PRIMARY KEY,
+  text TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  starts_at TEXT,
+  ends_at TEXT
+);
+
 `);
 
 /* ---------- additive migrations (idempotent) ---------- */
@@ -132,8 +143,19 @@ function addColumnIfMissing(table, column, ddl) {
 addColumnIfMissing('orders', 'razorpay_order_id', "razorpay_order_id TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('orders', 'razorpay_payment_id', "razorpay_payment_id TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('orders', 'razorpay_signature', "razorpay_signature TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('paigaams', 'customer_whatsapp', "customer_whatsapp TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('paigaams', 'recovery_token', "recovery_token TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('templates', 'list_price', "list_price INTEGER NOT NULL DEFAULT 0");
+addColumnIfMissing('templates', 'thumbnail_source', "thumbnail_source TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('templates', 'thumbnail_fingerprint', "thumbnail_fingerprint TEXT NOT NULL DEFAULT ''");
+const newRibbon = !db.prepare("SELECT 1 FROM pragma_table_info('settings') WHERE name = 'ribbon_enabled'").get();
+addColumnIfMissing('settings', 'ribbon_enabled', "ribbon_enabled INTEGER NOT NULL DEFAULT 1");
+if (newRibbon) {
+  const create = db.prepare('INSERT OR IGNORE INTO ribbon_announcements (id,text,url,position) VALUES (?,?,?,?)');
+  create.run('initial-collection', 'Explore the template collection', '/templates', 1);
+  create.run('initial-occasions', 'Find a design for your occasion', '/occasions', 2);
+  create.run('initial-support', 'Need a hand? Get customer support', '/contact', 3);
+}
 db.exec(`CREATE INDEX IF NOT EXISTS idx_orders_rzp ON orders(razorpay_order_id);
 CREATE INDEX IF NOT EXISTS idx_paigaams_recovery ON paigaams(recovery_token);`);
 
@@ -152,6 +174,19 @@ function parse(row, fields = ['config', 'customer_data']) {
 }
 
 const q = {
+  ribbonAll: () => db.prepare('SELECT * FROM ribbon_announcements ORDER BY position, rowid').all(),
+  ribbonActive: () => {
+    if (!q.settings().ribbon_enabled) return [];
+    const instant = new Date().toISOString();
+    return db.prepare(`SELECT text, url FROM ribbon_announcements WHERE enabled = 1
+      AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY position, rowid`).all(instant, instant);
+  },
+  ribbonSetEnabled: enabled => db.prepare('UPDATE settings SET ribbon_enabled = ?, updated_at = ? WHERE id = 1').run(enabled ? 1 : 0, now()),
+  ribbonSave: (id, a) => {
+    if (id) return db.prepare('UPDATE ribbon_announcements SET text=?, url=?, position=?, enabled=?, starts_at=?, ends_at=? WHERE id=?').run(a.text, a.url, a.position, a.enabled, a.start, a.end, id).changes;
+    return db.prepare('INSERT INTO ribbon_announcements VALUES (?,?,?,?,?,?,?)').run(uid(), a.text, a.url, a.position, a.enabled, a.start, a.end).changes;
+  },
+
   // analytics: anonymous funnel events (no PII — event name, stringified props, path)
   eventInsert: (event, props = {}, path = '', ref = '') => {
     try {
@@ -193,22 +228,25 @@ const q = {
            t.thumbnail_url || '', JSON.stringify(t.config || {}), t.status || 'draft', now(), id);
     return q.templateById(id);
   },
+  setGeneratedThumbnail: (id, url, fingerprint) => db.prepare("UPDATE templates SET thumbnail_url=?, thumbnail_source='generated', thumbnail_fingerprint=? WHERE id=?").run(url, fingerprint, id),
+  setManualThumbnail: id => db.prepare("UPDATE templates SET thumbnail_source='manual', thumbnail_fingerprint='' WHERE id=?").run(id),
   templateDelete: (id) => db.prepare('DELETE FROM templates WHERE id = ?').run(id),
 
   // paigaams
   paigaamsAll:  () => db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price
                                   FROM paigaams p JOIN templates t ON t.id = p.template_id
                                   ORDER BY p.created_at DESC`).all().map(r => parse(r)),
-  paigaamById:  (id) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price, t.currency AS template_currency, t.config AS template_config, t.category AS template_category
+  paigaamById:  (id) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price, t.currency AS template_currency, t.config AS template_config, t.category AS template_category, t.description AS template_description, t.thumbnail_url AS template_thumbnail_url, t.thumbnail_source AS template_thumbnail_source
                                           FROM paigaams p JOIN templates t ON t.id = p.template_id WHERE p.id = ?`).get(id), ['customer_data', 'template_config']),
-  paigaamBySlug:(slug) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.config AS template_config, t.category AS template_category
+  paigaamBySlug:(slug) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.config AS template_config, t.category AS template_category, t.description AS template_description, t.thumbnail_url AS template_thumbnail_url, t.thumbnail_source AS template_thumbnail_source
                                             FROM paigaams p JOIN templates t ON t.id = p.template_id WHERE p.slug = ?`).get(slug), ['customer_data', 'template_config']),
   paigaamInsert: (p) => {
     const id = uid();
-    db.prepare(`INSERT INTO paigaams (id,template_id,slug,customer_data,customer_name,status,payment_status,created_at,updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?)`)
+    const customerPhone = customerContact.draftPhone(p.customer_whatsapp);
+    db.prepare(`INSERT INTO paigaams (id,template_id,slug,customer_data,customer_name,status,payment_status,customer_whatsapp,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?)`)
       .run(id, p.template_id, p.slug || null, JSON.stringify(p.customer_data || {}),
-           p.customer_name || '', p.status || 'draft', p.payment_status || 'pending', now(), now());
+           p.customer_name || '', p.status || 'draft', p.payment_status || 'pending', customerPhone, now(), now());
     return q.paigaamById(id);
   },
   paigaamUpdate: (id, patch) => {
@@ -216,18 +254,20 @@ const q = {
     if (!cur) return null;
     const m = { ...cur, ...patch };
     if (patch.customer_data && typeof patch.customer_data === 'object') m.customer_data = patch.customer_data;
-    db.prepare(`UPDATE paigaams SET slug=?, customer_data=?, customer_name=?, status=?, payment_status=?, published_at=?, updated_at=? WHERE id=?`)
+    const customerPhone = customerContact.currentPhone() || cur.customer_whatsapp;
+    db.prepare(`UPDATE paigaams SET slug=?, customer_data=?, customer_name=?, status=?, payment_status=?, published_at=?, customer_whatsapp=?, updated_at=? WHERE id=?`)
       .run(m.slug ?? null, JSON.stringify(m.customer_data || {}), m.customer_name || '',
-           m.status, m.payment_status, m.published_at ?? null, now(), id);
+           m.status, m.payment_status, m.published_at ?? null, customerPhone, now(), id);
     return q.paigaamById(id);
   },
   paigaamSlugTaken: (slug) => !!db.prepare('SELECT 1 FROM paigaams WHERE slug = ?').get(slug),
   paigaamDelete: (id) => db.prepare('DELETE FROM paigaams WHERE id = ?').run(id),
-  paigaamByRecoveryToken: (token) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price, t.currency AS template_currency, t.config AS template_config, t.category AS template_category
+  paigaamByRecoveryToken: (token) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price, t.currency AS template_currency, t.config AS template_config, t.category AS template_category, t.description AS template_description, t.thumbnail_url AS template_thumbnail_url, t.thumbnail_source AS template_thumbnail_source
                                             FROM paigaams p JOIN templates t ON t.id = p.template_id WHERE p.recovery_token = ?`).get(token), ['customer_data', 'template_config']),
   paigaamSetRecoveryToken: (id, token) => db.prepare('UPDATE paigaams SET recovery_token = ?, updated_at = ? WHERE id = ?').run(token || '', now(), id),
 
   // orders
+  paigaamHasPaidOrder: id => !!db.prepare("SELECT 1 FROM orders WHERE paigaam_id = ? AND status = 'paid' LIMIT 1").get(id),
   orderByRazorpayOrderId: (rzpId) => db.prepare('SELECT * FROM orders WHERE razorpay_order_id = ? ORDER BY created_at DESC LIMIT 1').get(rzpId),
   orderMarkPaid: (id, { razorpay_payment_id = '', razorpay_signature = '' } = {}) => {
     db.prepare(`UPDATE orders SET status='paid', razorpay_payment_id=?, razorpay_signature=?, updated_at=? WHERE id=?`)
@@ -242,9 +282,10 @@ const q = {
   orderById: (id) => db.prepare('SELECT * FROM orders WHERE id = ?').get(id),
   orderInsert: (o) => {
     const id = uid();
+    const contact = db.prepare('SELECT customer_whatsapp FROM paigaams WHERE id = ?').get(o.paigaam_id);
     db.prepare(`INSERT INTO orders (id,paigaam_id,customer_name,whatsapp,amount,currency,status,razorpay_order_id,created_at,updated_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, o.paigaam_id, o.customer_name || '', o.whatsapp || '', Number(o.amount), o.currency || 'INR', o.status || 'pending', o.razorpay_order_id || '', now(), now());
+      .run(id, o.paigaam_id, o.customer_name || '', contact?.customer_whatsapp || o.whatsapp || '', Number(o.amount), o.currency || 'INR', o.status || 'pending', o.razorpay_order_id || '', now(), now());
     return q.orderById(id);
   },
   orderUpdate: (id, status) => {

@@ -23,14 +23,11 @@ function fixedPage(tpl) {
             <input class="input" id="senderName" name="senderName" type="text" required placeholder="Aarav"></div>
           <div class="field"><label for="recipientName">It's for <span style="font-size:13px;color:var(--taupe)">(optional)</span></label>
             <input class="input" id="recipientName" name="recipientName" type="text" placeholder="Someone you owe an apology"></div>
-          <div class="field"><label for="whatsapp">Your WhatsApp number <span class="req" aria-hidden="true">*</span></label>
-            <input class="input" id="whatsapp" name="whatsapp" type="tel" inputmode="tel" required placeholder="98765 43210">
-            <p class="hint">So we can send your live Paigaam link.</p></div>
           <div class="create__nav" style="margin-top:44px">
             <a class="btn btn--ghost" href="/templates/${esc(tpl.slug)}">Back</a>
             <button type="submit" class="btn btn--primary" id="fixedGo">Pay &amp; get my link</button>
           </div>
-          <p id="formError" class="form-error" hidden>Please add your name and WhatsApp number.</p>
+          <p id="formError" class="form-error" hidden>Please add your name.</p>
           <div id="fixedDone" hidden style="margin-top:34px;text-align:center">
             <p style="font-family:var(--serif);font-style:italic;font-size:22px;margin-bottom:16px">Payment received — it's live. Share it.</p>
             <div id="fixedQR" style="display:flex;justify-content:center;margin-bottom:14px"></div>
@@ -63,8 +60,7 @@ function fixedPage(tpl) {
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var name = form.senderName.value.trim();
-    var wa = form.whatsapp.value.trim();
-    if (!name || !wa) { err.hidden = false; return; }
+    if (!name) { err.hidden = false; return; }
     err.hidden = true;
     var btn = document.getElementById('fixedGo');
     btn.disabled = true; btn.textContent = 'Opening checkout…';
@@ -73,8 +69,7 @@ function fixedPage(tpl) {
       body: JSON.stringify({
         template: form.dataset.template,
         customer_name: name,
-        whatsapp: wa,
-        customer_data: { senderName: name, recipientName: form.recipientName.value.trim(), whatsapp: wa }
+        customer_data: { senderName: name, recipientName: form.recipientName.value.trim() }
       })
     }).then(function (r) { return r.json(); }).then(function (res) {
       if (!res || !res.id) throw new Error('no id');
@@ -106,7 +101,7 @@ function fixedPage(tpl) {
     });
   });
 })();
-</script>`);
+</script>`, { noNav: true, noFooter: true });
 }
 
 module.exports = { fixedPage };

@@ -9,22 +9,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { q, DATA_DIR } = require('./db');
+const customerContact = require('./lib/customerContact');
 const { TEMPLATES, getTemplateConfig, displayNames, displayDate } = require('./templates/registry');
 const { renderPaigaamPage, shareTitle } = require('./lib/renderPaigaam');
+const templateThumbnails = require('./lib/templateThumbnails');
 const { templateSampleView } = require('./lib/templateView');
 const { page, errorPage, esc } = require('./lib/layout');
 const { home } = require('./pages/home');
-const { pickTrending } = require('./lib/trending');
 const { gallery } = require('./pages/gallery');
 const { templateDetail } = require('./pages/templateDetail');
 const { occasionPage, occasionsIndex } = require('./pages/occasionPage');
 const { legalPage } = require('./pages/legal');
 const { OCCASIONS, bySlug: occasionBySlug, occasionForCategory } = require('./lib/occasions');
 const { createPage } = require('./pages/create');
-const { previewPage } = require('./pages/preview');
+const { creationPage } = require('./lib/creationStorefront');
+const { previewPage, previewFrame } = require('./pages/preview');
+const { invitationSuccess } = require('./pages/invitationSuccess');
 const { contactPage } = require('./pages/contact');
 const { fixedPage } = require('./pages/fixed');
 const admin = require('./pages/admin');
+const { announcementFromForm } = require('./lib/ribbon');
 const { qrSVG } = require('./lib/qrcode');
 const maafi = require('./lib/maafiRoutes');
 const love = require('./lib/loveRoutes');
@@ -137,7 +141,7 @@ function uniquePaigaamSlug(base) {
 }
 
 /** Publish a paigaam: assign a unique slug (idempotent if already published). */
-function publishPaigaam(pg) {
+function publishPaigaam(pg, { markPending = true } = {}) {
   const isCustom = !!(pg.template_config && pg.template_config.custom);
   const baseName = isCustom
     ? (pg.customer_name || (pg.customer_data && pg.customer_data.senderName) || 'paigaam')
@@ -146,7 +150,7 @@ function publishPaigaam(pg) {
   q.paigaamUpdate(pg.id, { slug, status: 'published', payment_status: 'paid', published_at: pg.published_at || new Date().toISOString().replace('T', ' ').slice(0, 19) });
   // Little Love, Sita Kalyanam and Vaidehi captured payments are marked by settlePaidOrder. Do not mark
   // another checkout attempt paid merely because it belongs to the same card.
-  if (pg.template_slug !== 'little-love' && pg.template_slug !== 'sita-kalyanam' && pg.template_slug !== 'vaidehi') q.ordersAll().filter(o => o.paigaam_id === pg.id && o.status === 'pending').forEach(o => q.orderUpdate(o.id, 'paid'));
+  if (markPending && pg.template_slug !== 'little-love' && pg.template_slug !== 'sita-kalyanam' && pg.template_slug !== 'vaidehi') q.ordersAll().filter(o => o.paigaam_id === pg.id && o.status === 'pending').forEach(o => q.orderUpdate(o.id, 'paid'));
   const out = q.paigaamById(pg.id);
   if (out && out.template_slug === 'shaadi-paigaam') require('./lib/shaadiPaigaamRoutes').afterPaidPublish(out);
   if (out && out.template_slug === suvarnaVivah.SLUG) suvarnaVivah.afterPaidPublish(out);
@@ -209,7 +213,7 @@ function seed() {
 }
 
 /* ---------------- router ---------------- */
-const server = http.createServer((req, res) => creatorTracking.runRequest(req, res, BASE_URL, async () => {
+const server = http.createServer((req, res) => customerContact.runDraftRequest(req, () => creatorTracking.runRequest(req, res, BASE_URL, async () => {
   try {
     const u = new URL(req.url, BASE_URL);
     const p = u.pathname.replace(/\/+$/, '') || '/';
@@ -235,13 +239,17 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
     if (await bfday.handle(req, res, u, { baseUrl: BASE_URL, isAdmin: !!getAdmin(req) })) return;
     if (await magazines.handle(req, res, u, { baseUrl: BASE_URL, admin: getAdmin(req) })) return;
     if (await weddingVideo.handle(req, res, u, { baseUrl: BASE_URL })) return;
-    m = p.match(/^\/template-thumbnails\/(template-[A-Za-z0-9_-]+-[a-f0-9]{12}\.jpg)$/);
+    m = p.match(/^\/template-thumbnails\/(template-[A-Za-z0-9_-]+-[a-f0-9]{12}(?:-320)?\.(?:jpg|webp))$/);
     if (['GET', 'HEAD'].includes(method) && m) {
       const file = path.join(DATA_DIR, 'template-thumbnails', m[1]);
       if (!fs.existsSync(file)) return send(res, 404, 'Not found');
       const bytes = fs.readFileSync(file);
-      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': bytes.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(200, { 'Content-Type': m[1].endsWith('.webp') ? 'image/webp' : 'image/jpeg', 'Content-Length': bytes.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
       return res.end(method === 'HEAD' ? undefined : bytes);
+    }
+    if (['GET', 'HEAD'].includes(method) && p === '/js/phone-validation.js') {
+      const file = path.join(__dirname, 'node_modules/libphonenumber-js/bundle/libphonenumber-min.js');
+      if (streamFile(req, res, file, 'text/javascript; charset=utf-8', 'public, max-age=604800')) return;
     }
     if (['GET', 'HEAD'].includes(method) && serveStatic(req, res, p)) return;
 
@@ -263,12 +271,7 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
     /* ---------- public ---------- */
     if (method === 'GET' && p === '/') {
       const tpls = q.templatesPublished();
-      // Trending: real engagement from the events table, with fallbacks so the
-      // section is never empty. Fresh window = 3 days (drives the decay boost).
-      const rows7 = q.eventsTemplateCounts(7);
-      const rows30 = q.eventsTemplateCounts(30);
-      const rows7Fresh = q.eventsTemplateCounts(3);
-      return send(res, 200, home(tpls, { trending: pickTrending(tpls, rows7, rows30, rows7Fresh) }));
+      return send(res, 200, home(tpls, { announcements: q.ribbonActive() }));
     }
     if (method === 'GET' && p === '/occasions') {
       const counts = {};
@@ -298,13 +301,13 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
       if (occ) return send(res, 200, occasionPage(occ, q.templatesPublished()));
       const tpl = q.templateBySlug(m[1]);
       if (!tpl || tpl.status !== 'published') return send(res, 404, errorPage('404', 'This Paigaam seems to have wandered away.', "Let's take you back to the collection."));
-      return send(res, 200, templateDetail(tpl, { baseUrl: BASE_URL }));
+      return send(res, 200, templateDetail(tpl, { baseUrl: BASE_URL, templates: q.templatesPublished() }));
     }
     // Bare, sample-data render of a template — powers live-scrolling card thumbnails.
     m = p.match(/^\/template-view\/([a-z0-9-]+)$/);
     if (method === 'GET' && m) {
       const tpl = q.templateBySlug(m[1]);
-      if (!tpl || tpl.status !== 'published') return send(res, 404, errorPage('404', 'Nothing to show here.', 'This template view has wandered away.'));
+      if (!tpl || (tpl.status !== 'published' && !templateThumbnails.isWorker(req))) return send(res, 404, errorPage('404', 'Nothing to show here.', 'This template view has wandered away.'));
       return send(res, 200, templateSampleView(tpl, BASE_URL), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     }
     m = p.match(/^\/create\/([a-z0-9-]+)$/);
@@ -312,14 +315,14 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
       const tpl = q.templateBySlug(m[1]);
       if (!tpl || tpl.status !== 'published') return send(res, 404, errorPage('404', 'This Paigaam seems to have wandered away.', "Let's take you back to the collection."));
       // Fully-fixed custom templates skip the personalization form.
-      if (tpl.config && tpl.config.custom) return send(res, 200, fixedPage(tpl));
+      if (tpl.config && tpl.config.custom) return send(res, 200, creationPage(fixedPage(tpl), tpl));
       let draft = null, draftId = null;
       const draftParam = u.searchParams.get('draft');
       if (draftParam) {
         const existing = q.paigaamById(draftParam);
         if (existing && existing.status === 'draft') { draft = existing.customer_data; draftId = existing.id; }
       }
-      return send(res, 200, createPage(tpl, draft, draftId));
+      return send(res, 200, creationPage(createPage(tpl, draft, draftId), tpl));
     }
     m = p.match(/^\/preview\/([A-Za-z0-9_-]+)$/);
     if (method === 'GET' && m) {
@@ -381,6 +384,8 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
         if (!getAdmin(req) && !bfday.owned(req, pg.id)) return json(res, 403, { error: 'forbidden' });
         return redirect(res, '/' + pg.template_slug + '/preview/' + pg.id);
       }
+      if (u.searchParams.get('view') === 'invitation') return send(res, 200, previewFrame(pg, BASE_URL), 'text/html; charset=utf-8', { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
+      if (pg.slug && ['published', 'active'].includes(pg.status) && pg.payment_status === 'paid') return redirect(res, '/invitation-ready/' + pg.slug);
       return send(res, 200, previewPage(pg, q.settings(), { baseUrl: BASE_URL, recoveryToken: razorpay.ensureRecoveryToken(pg) }));
     }
     m = p.match(/^\/p\/([a-z0-9-]+)$/);
@@ -391,6 +396,17 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
       }
       const tpl = { slug: pg.template_slug, category: pg.template_category, config: pg.template_config };
       return send(res, 200, renderPaigaamPage(tpl, pg, { baseUrl: BASE_URL }));
+    }
+    m = p.match(/^\/invitation-ready\/([a-z0-9-]+)(\/qr\.svg)?$/);
+    if (method === 'GET' && m) {
+      const pg = q.paigaamBySlug(m[1]);
+      if (!pg || !['published', 'active'].includes(pg.status) || pg.payment_status !== 'paid') {
+        return send(res, 404, errorPage('404', 'This invitation is not ready yet.', 'Open your preview to check its status.'));
+      }
+      const prefix = [shaadiPaigaam.SLUG, suvarnaVivah.SLUG].includes(pg.template_slug) ? '/' : '/p/';
+      const liveUrl = BASE_URL + prefix + pg.slug;
+      if (m[2]) return send(res, 200, qrSVG(liveUrl, { module: 8, margin: 4, dark: '#1c171c', light: '#ffffff' }), 'image/svg+xml', { 'Cache-Control': 'private, max-age=3600' });
+      return send(res, 200, invitationSuccess(pg, liveUrl, { celebrate: q.paigaamHasPaidOrder(pg.id) }), 'text/html; charset=utf-8', { 'Cache-Control': 'private, no-store' });
     }
     if (method === 'GET' && p === '/contact') {
       return send(res, 200, contactPage(q.settings()));
@@ -516,7 +532,7 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
       creatorTracking.settle(order.razorpay_order_id, paymentId);
       const wasPaid = order.status === 'paid';
       q.orderMarkPaid(order.id, { razorpay_payment_id: paymentId, razorpay_signature: signature });
-      const pub = publishPaigaam(pg);
+      const pub = publishPaigaam(pg, { markPending: false });
       razorpay.ensureRecoveryToken(pub);
       creatorTracking.fulfilled(order.razorpay_order_id);
       if (!wasPaid) q.eventInsert('paigaam_generated', { template: pub.template_slug, via: 'razorpay', paid: true }, '/api/razorpay/verify');
@@ -559,6 +575,7 @@ Disallow: /create/
 Disallow: /preview/
 Disallow: /pay/
 Disallow: /recover/
+Disallow: /invitation-ready/
 Disallow: /go/
 Disallow: /api/
 
@@ -644,6 +661,8 @@ Sitemap: ${origin}/sitemap.xml
       if (bfday.has(tpl.slug) || bfday.has(existingForBody?.template_slug) || birthdayPaigaam.isBirthday(tpl.slug) || birthdayPaigaam.isBirthday(existingForBody?.template_slug) || tpl.slug === suvarnaVivah.SLUG || existingForBody?.template_slug === suvarnaVivah.SLUG) return json(res, 403, { error: 'use_template_endpoint' });
       const data = body.customer_data && typeof body.customer_data === 'object' ? body.customer_data : {};
       const isCustom = !!(tpl.config && tpl.config.custom);
+      // The previous fixed-template form sent this contact value in its editable data.
+      if (isCustom) delete data.whatsapp;
       // For fixed templates, the sender's name is the display name; for native
       // templates, derive it from the template's name fields.
       const names = isCustom
@@ -656,7 +675,7 @@ Sitemap: ${origin}/sitemap.xml
           return json(res, 200, { id: body.id });
         }
       }
-      const pg = q.paigaamInsert({ template_id: tpl.id, customer_data: data, customer_name: names });
+      const pg = q.paigaamInsert({ template_id: tpl.id, customer_data: data, customer_name: names, customer_whatsapp: isCustom ? body.whatsapp : undefined });
       return json(res, 200, { id: pg.id });
     }
     if (method === 'POST' && p === '/api/render-preview') {
@@ -720,7 +739,24 @@ Sitemap: ${origin}/sitemap.xml
         } catch { return send(res, 400, admin.templatesAdmin(q.templatesAll(), 'Select valid templates. Listing price must be zero or at least the selling price.')); }
         return redirect(res, '/admin/templates?prices=updated');
       }
-      if (method === 'GET' && p === '/admin/templates') return send(res, 200, admin.templatesAdmin(q.templatesAll(), u.searchParams.get('prices') === 'updated' ? 'Selected template prices updated.' : ''));
+      if (method === 'POST' && p === '/admin/templates/thumbnails') {
+        if (req.headers.origin !== new URL(BASE_URL).origin) return send(res, 403, 'Forbidden');
+        const form = parseForm(await readBody(req));
+        const list = form.mode === 'one' ? [q.templateById(form.id)] : q.templatesPublished();
+        if (!['one', 'all', 'missing'].includes(form.mode) || !list[0] && form.mode === 'one') return send(res, 400, 'No matching template.');
+        const force = form.mode !== 'missing';
+        let queued = 0;
+        for (const tpl of list) {
+          if ((force || templateThumbnails.missing(tpl)) && templateThumbnails.queue(tpl, { force, retry: true })) queued++;
+        }
+        return redirect(res, '/admin/templates?thumbnails=' + queued);
+      }
+      if (method === 'GET' && p === '/admin/templates') {
+        const generated = u.searchParams.get('thumbnails');
+        const status = /^\d+$/.test(generated || '') ? `${generated} thumbnails queued. Refresh to check progress.` :
+          (u.searchParams.get('prices') === 'updated' ? 'Selected template prices updated.' : '');
+        return send(res, 200, admin.templatesAdmin(q.templatesAll(), status, templateThumbnails.summaries()));
+      }
       if (method === 'GET' && p === '/admin/templates/new') {
         return send(res, 200, admin.templateForm({ name: '', slug: '', category: 'Wedding', price: 499, description: '', thumbnail_url: '', status: 'draft', config: { fields: getTemplateConfig('noor').fields, sections: ['hero', 'message', 'details', 'closing'], theme: {} } }, true));
       }
@@ -729,8 +765,16 @@ Sitemap: ${origin}/sitemap.xml
         try {
           const t = buildTemplateFromForm(form);
           if (q.templateBySlug(t.slug)) return send(res, 400, errorPage('400', 'That slug is taken.', 'Choose another — slugs must be unique.'));
-          const created = q.templateInsert(t);
-          if (t.thumbnail_url.startsWith('data:image/')) q.templateUpdate(created.id, { ...created, thumbnail_url: saveTemplateThumbnail(created.id, t.thumbnail_url) });
+          const hasUpload = t.thumbnail_url.startsWith('data:image/');
+          const created = q.templateInsert({ ...t, thumbnail_url: hasUpload ? '' : t.thumbnail_url });
+          try {
+            if (hasUpload) q.templateUpdate(created.id, { ...created, thumbnail_url: saveTemplateThumbnail(created.id, t.thumbnail_url) });
+            if (t.thumbnail_url) q.setManualThumbnail(created.id);
+          } catch (error) {
+            q.templateDelete(created.id);
+            throw error;
+          }
+          templateThumbnails.queue(q.templateById(created.id));
         } catch (e) {
           return send(res, 400, errorPage('400', 'The fields JSON needs a second look.', String(e.message)));
         }
@@ -740,7 +784,7 @@ Sitemap: ${origin}/sitemap.xml
       if (method === 'GET' && m) {
         const tpl = q.templateById(m[1]);
         if (!tpl) return send(res, 404, errorPage('404', 'Template not found.', ''));
-        return send(res, 200, admin.templateForm(tpl, false));
+        return send(res, 200, admin.templateForm(tpl, false, templateThumbnails.summaries().get(tpl.id)));
       }
       if (method === 'POST' && m) {
         const tpl = q.templateById(m[1]);
@@ -749,7 +793,9 @@ Sitemap: ${origin}/sitemap.xml
         try {
           const updated = buildTemplateFromForm(form);
           updated.thumbnail_url = saveTemplateThumbnail(tpl.id, updated.thumbnail_url);
-          q.templateUpdate(tpl.id, updated);
+          const saved = q.templateUpdate(tpl.id, { ...updated, config: { ...tpl.config, ...updated.config } });
+          if (saved.thumbnail_url !== tpl.thumbnail_url) q.setManualThumbnail(tpl.id);
+          templateThumbnails.queue(q.templateById(tpl.id), { retry: true });
         }
         catch (e) { return send(res, 400, errorPage('400', 'The template could not be saved.', String(e.message))); }
         return redirect(res, '/admin/templates');
@@ -759,7 +805,7 @@ Sitemap: ${origin}/sitemap.xml
         const tpl = q.templateById(m[1]);
         if (!tpl) return send(res, 404, errorPage('404', 'Template not found.', ''));
         const form = parseForm(await readBody(req));
-        q.templateUpdate(tpl.id, { ...tpl, status: form.status === 'published' ? 'published' : 'draft' });
+        templateThumbnails.queue(q.templateUpdate(tpl.id, { ...tpl, status: form.status === 'published' ? 'published' : 'draft' }));
         return redirect(res, '/admin/templates');
       }
       m = p.match(/^\/admin\/templates\/([A-Za-z0-9_-]+)\/duplicate$/);
@@ -852,6 +898,20 @@ Sitemap: ${origin}/sitemap.xml
         return redirect(res, '/admin/orders');
       }
 
+      if (method === 'GET' && p === '/admin/ribbon') {
+        return send(res, 200, admin.ribbonAdmin(q.settings(), q.ribbonAll(), { saved: u.searchParams.has('saved') }));
+      }
+      if (method === 'POST' && p === '/admin/ribbon') {
+        if (req.headers['sec-fetch-site'] === 'cross-site') return send(res, 403, 'Forbidden');
+        const form = parseForm(await readBody(req));
+        try {
+          if (form.action === 'toggle') q.ribbonSetEnabled(form.enabled === '1');
+          else if (!q.ribbonSave(form.id, announcementFromForm(form))) throw new Error('Announcement not found.');
+          return redirect(res, '/admin/ribbon?saved=1');
+        } catch (error) {
+          return send(res, 400, admin.ribbonAdmin(q.settings(), q.ribbonAll(), { error: error.message }));
+        }
+      }
       if (method === 'GET' && p === '/admin/settings') return send(res, 200, admin.settingsAdmin(q.settings(), u.searchParams.has('saved')));
       if (method === 'POST' && p === '/admin/settings') {
         const form = parseForm(await readBody(req));
@@ -864,10 +924,11 @@ Sitemap: ${origin}/sitemap.xml
 
     return send(res, 404, errorPage('404', 'This Paigaam seems to have wandered away.', "Let's take you back home."));
   } catch (err) {
+    if (err.code === 'whatsapp_required') return json(res, err.status, { error: err.code, message: err.message });
     console.error('[error]', err);
     return send(res, 500, errorPage('500', 'Something quiet went wrong.', 'Please try again in a moment.'));
   }
-}));
+})));
 
 function buildTemplateFromForm(form) {
   let fields;
@@ -929,6 +990,7 @@ if (sawaalHealed.length) console.log('[sawaal] restored missing media files:', s
 seed();
 const HOST = process.env.HOST || '0.0.0.0';
 server.listen(PORT, HOST, () => {
+  templateThumbnails.start(PORT);
   console.log(`\n  ✉  PAIGAAM — beautiful greetings, made personal.`);
   console.log(`     ${BASE_URL}`);
   console.log(`     admin → ${BASE_URL}/admin/login  (${process.env.ADMIN_EMAIL || 'admin@paigaam.in'})\n`);

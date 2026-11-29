@@ -111,7 +111,8 @@ https.request = (options, callback) => {
     const previewHtml = await r.text();
     assert.match(previewHtml, /id="pc-inline-checkout"/, 'coupon entry is inline on the final paid preview');
     assert.match(previewHtml, /id="payPublish"/, 'razorpay CTA on paid preview');
-    assert.match(previewHtml, /inlineCoupon: true/, 'preview payment confirms its inline price before opening Razorpay');
+    assert.match(previewHtml, /src="\/js\/storefront-checkout\.js/);
+    assert.match(fs.readFileSync(path.join(root, 'public/js/storefront-checkout.js'), 'utf8'), /inlineCoupon: true/, 'preview payment confirms its inline price before opening Razorpay');
     assert.doesNotMatch(previewHtml, /go\/whatsapp/, 'no WhatsApp handoff on paid preview');
     assert.match(previewHtml, /\/recover\/[a-f0-9]{32}/, 'recovery link nudged on preview');
 
@@ -174,6 +175,24 @@ https.request = (options, callback) => {
     assert.equal(pgAfter.status, 'published', 'paigaam auto-published on payment');
     const paidPg = await fetch(settled.url);
     assert.equal(paidPg.status, 200, 'published paigaam serves');
+    const success = base + '/invitation-ready/' + pgAfter.slug;
+    const ordersBeforeRefresh = q.ordersAll().length;
+    const invitationsBeforeRefresh = q.paigaamsAll().length;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ready = await fetch(success);
+      assert.equal(ready.status, 200);
+      const content = await ready.text();
+      assert.match(content, /Your Invitation Is Ready!/);
+      assert.ok(content.includes(settled.url), 'receipt uses the actual issued invitation URL');
+      assert.doesNotMatch(content, /12025550123/, 'customer contact is private');
+    }
+    const code = await fetch(success + '/qr.svg');
+    assert.equal(code.status, 200);
+    assert.match(code.headers.get('content-type'), /image\/svg\+xml/);
+    assert.equal(q.ordersAll().length, ordersBeforeRefresh);
+    assert.equal(q.paigaamsAll().length, invitationsBeforeRefresh);
+    assert.equal(q.orderByRazorpayOrderId(orderId).whatsapp, '+12025550123');
+
 
     // Idempotent: replaying the same verify must not throw or double-publish.
     r = await verify();
