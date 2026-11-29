@@ -20,13 +20,13 @@ async function realAudioOutcome(page,t,label){
 }
 async function published(context,language='en'){
  const data={language,familyName:'Probe visitor '+Date.now(),fatherName:'Vijay',motherName:'Mira',familyMembers:'The whole family',customMessage:'Join our joyful celebration.',eventDate:'2026-09-14',eventTime:'11:00',venueName:'Probe home',address:'Pune, Maharashtra',photos:[]};
- const d=await context.request.post(BASE+'/api/ganapati/draft',{data:{customer_data:data}});assert.equal(d.status(),200,await d.text());const {id}=await d.json();const p=await context.request.post(BASE+'/api/ganapati/publish',{data:{id}});assert.equal(p.status(),200);return {...await p.json(),id,data};
+ const d=await context.request.post(BASE+'/api/ganapati/draft',{headers:{'X-Paigaam-WhatsApp':'+12025550123'},data:{customer_data:data}});assert.equal(d.status(),200,await d.text());const {id}=await d.json();const p=await context.request.post(BASE+'/api/ganapati/publish',{data:{id}});assert.equal(p.status(),200);return {...await p.json(),id,data};
 }
 const cases=[{language:'en',viewport:{width:360,height:740},name:'mobile-en',family:'Probe Deshmukh family',heading:'Bring Bappa home.'},{language:'hi',viewport:{width:1440,height:1000},name:'desktop-hi',family:'प्रोब देशमुख परिवार',heading:'बप्पा का स्वागत करें।'},{language:'mr',viewport:{width:360,height:740},name:'mobile-mr',family:'प्रोब देशमुख कुटुंब',heading:'बाप्पांचे स्वागत करूया.'}];
 for(const c of cases)test(`Browser wizard: ${c.name} complete form, real photo upload, loaded preview, audio and publication`,{timeout:90000},async t=>{
  const context=await browser.newContext({viewport:c.viewport});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  try{
-  await page.goto(BASE+'/create/ganapati-aagman');await page.selectOption('#language',c.language);await expect(page.locator('html')).toHaveAttribute('lang',c.language);await expect(page.locator('#wizard h1')).toHaveText(c.heading);await overflow(page,'wizard design '+c.language);
+  await page.goto(BASE+'/create/ganapati-aagman');await page.fill('[data-phone-national]','9876543210');await page.selectOption('#language',c.language);await expect(page.locator('html')).toHaveAttribute('lang',c.language);await expect(page.locator('#wizard h1')).toHaveText(c.heading);await overflow(page,'wizard design '+c.language);
   if(c.name==='mobile-en')await screenshot(page,'mobile-wizard');
   await page.click('#next');await overflow(page,'language '+c.language);await page.click('[data-language="'+c.language+'"]');await page.click('#next');
   await page.click('#next');await expect(page.locator('#formError')).toBeVisible();await expect(page.locator('#familyName')).toHaveAttribute('aria-invalid','true');
@@ -40,7 +40,7 @@ for(const c of cases)test(`Browser wizard: ${c.name} complete form, real photo u
   const frame=page.frames().find(x=>x.url().includes('/ganapati/preview/'));assert.ok(frame);await overflow(frame,'preview '+c.language);
   await f.locator('#enter').click();await realAudioOutcome(frame,t,'Preview Enter '+c.name);
   await page.click('#closePreview');await expect(page.locator('#frameHost iframe')).toHaveCount(0);await expect(page.locator('#previewDialog')).not.toBeVisible();assert.ok(frame.isDetached(),'Closing preview destroys audio browsing context');await expect(page.locator('#publish')).toBeEnabled();
-  await page.click('#publish');await expect(page.locator('#publishedResult')).toBeVisible();const url=await page.inputValue('#publishedUrl');assert.ok(url.startsWith(BASE+'/p/ganapati-'));const creatorShare=new URL(await page.getAttribute('#whatsapp','href'));assert.equal(creatorShare.hostname,'wa.me');assert.ok(creatorShare.searchParams.get('text').includes(url));
+  await page.click('#publish');await page.waitForURL('**/invitation-ready/*');const url=await page.getByRole('link',{name:'View Live Invitation'}).getAttribute('href');assert.ok(url.startsWith(BASE+'/p/ganapati-'));await expect(page.getByRole('link',{name:'Download QR Code'})).toBeVisible();
   const guest=await browser.newContext({viewport:c.viewport});try{const visit=await guest.newPage();await visit.goto(url);await expect(visit.locator('body')).toHaveAttribute('data-preview','false');await expect(visit.locator('html')).toHaveAttribute('lang',c.language);await expect(visit.locator('.family-name')).toHaveText(c.family);assert.equal((await guest.request.get(BASE+photoUrl)).status(),200);await overflow(visit,'public '+c.language);if(c.name==='desktop-hi')await screenshot(visit,'desktop-hi-intro');await visit.locator('#invitation').scrollIntoViewIfNeeded();await overflow(visit,'public details '+c.language);if(c.language==='en')await screenshot(visit,'mobile-details');}finally{await guest.close();}
   assert.deepEqual(errors,[],'No uncaught wizard JavaScript errors');
  }finally{await context.close();}

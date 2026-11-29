@@ -3,27 +3,6 @@ const { esc } = require('../lib/layout');
 const { storefrontPage, icon, breadcrumbs, priceLabel, deviceControls } = require('../lib/storefront');
 const bfday = require('../lib/bfday/family');
 
-/** Sample data so the preview always looks alive. */
-function sampleData(tpl) {
-  const d = {};
-  for (const f of tpl.config.fields || []) {
-    if (f.type === 'image') continue;
-    if (f.id === 'brideName') d[f.id] = 'Ayesha';
-    else if (f.id === 'groomName') d[f.id] = 'Imran';
-    else if (f.id === 'personName') d[f.id] = 'Meher';
-    else if (f.id === 'partnerOne') d[f.id] = 'Aashi';
-    else if (f.id === 'partnerTwo') d[f.id] = 'Raghav';
-    else if (f.type === 'date') d[f.id] = '2026-12-12';
-    else if (f.type === 'time') d[f.id] = '19:00';
-    else if (f.type === 'number') d[f.id] = f.id === 'years' ? '10' : '30';
-    else if (f.id === 'venue') d[f.id] = 'The Roseate, New Delhi';
-    else if (f.id === 'address') d[f.id] = 'NH-8, Samalka, New Delhi';
-    else if (f.type === 'textarea') d[f.id] = 'Some moments arrive quietly and change everything. Ours did. We would be honoured to have you there when we say the words that make it forever.';
-    else d[f.id] = f.placeholder || '';
-  }
-  return d;
-}
-
 /** A family member's own share card (config.ogImage, site-relative) as og:image / twitter:image. */
 function shareImage(tpl, baseUrl) {
   const member = bfday.bySlug(tpl.slug);
@@ -94,4 +73,4 @@ function templateDetail(tpl, { baseUrl = '', templates = [] } = {}) {
   });
 }
 
-module.exports = { templateDetail, sampleData, demoUrl };
+module.exports = { templateDetail, demoUrl };
