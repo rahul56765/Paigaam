@@ -208,10 +208,9 @@ const q = {
       HAVING slug IS NOT NULL AND slug != ''
     `).all(Number(days)),
   // templates
-  templatesAll:      () => db.prepare('SELECT * FROM templates ORDER BY created_at DESC').all().map(r => parse(r, ['config'])),
-  // Newest first: seeded templates share one created_at, so rowid (insert =
-  // registry order, newest first) breaks ties deterministically.
-  templatesPublished:() => db.prepare("SELECT * FROM templates WHERE status = 'published' ORDER BY created_at DESC, rowid ASC").all().map(r => parse(r, ['config'])),
+  templatesAll:      () => db.prepare('SELECT * FROM templates ORDER BY created_at DESC, rowid DESC').all().map(r => parse(r, ['config'])),
+  // Two templates can be inserted in the same second. The later insert comes first.
+  templatesPublished:() => db.prepare("SELECT * FROM templates WHERE status = 'published' ORDER BY created_at DESC, rowid DESC").all().map(r => parse(r, ['config'])),
   templateBySlug:    (slug) => parse(db.prepare('SELECT * FROM templates WHERE slug = ?').get(slug), ['config']),
   templateById:      (id) => parse(db.prepare('SELECT * FROM templates WHERE id = ?').get(id), ['config']),
   templateInsert:    (t) => {

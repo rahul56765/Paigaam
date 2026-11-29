@@ -37,7 +37,7 @@ function invitationSuccess(paigaam, url, { celebrate = false } = {}) {
   </div>
   <div class="stationery-success__gift">
     <p>A little gift from us, made with love.</p>
-    <div class="stationery-success__mark">${brandMark()}<span>SENDING<br>LOVE ALWAYS</span></div>
+    <div class="stationery-success__mark">${brandMark()}</div>
     <span class="stationery-wordmark">PAIGAAM</span>
   </div>
   <section class="stationery-success__feedback stationery-wrap">

@@ -212,6 +212,24 @@ test('home carousel contains actual template links we can filter without loading
   assert.doesNotMatch(html, /<iframe/);
 });
 
+test('homepage and catalogue put the most recently inserted template first when timestamps tie', () => {
+  const base = { category: 'Birthday', price: 99, status: 'published', config: {} };
+  const older = q.templateInsert({ ...base, slug: 'newest-test-older', name: 'First template' });
+  const newer = q.templateInsert({ ...base, slug: 'newest-test-newer', name: 'Second template' });
+  try {
+    const { db } = require('../db');
+    db.prepare("UPDATE templates SET created_at = '2026-11-29 10:00:00' WHERE id IN (?,?)").run(older.id, newer.id);
+    const list = q.templatesPublished();
+    assert.deepEqual(list.map(tpl => tpl.slug), [newer.slug, older.slug]);
+    for (const markup of [home(list), gallery(list)]) {
+      assert.ok(markup.indexOf(`data-slug="${newer.slug}"`) < markup.indexOf(`data-slug="${older.slug}"`));
+    }
+  } finally {
+    q.templateDelete(older.id);
+    q.templateDelete(newer.id);
+  }
+});
+
 test('collection displays persisted catalogue order and Preview and Create links', () => {
   const html = gallery(templates);
   assert.match(html, /stationery-grid/);

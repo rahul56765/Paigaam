@@ -1,6 +1,6 @@
 'use strict';
 const { esc } = require('../lib/layout');
-const { storefrontPage, categories, card, brandMark, wave, icon, categoryKey } = require('../lib/storefront');
+const { storefrontPage, categories, card, brandMark, wave, icon } = require('../lib/storefront');
 
 /** Decorative line-art marks for the occasion cards (ivory ink on dark). */
 function occArt(slug) {
@@ -67,7 +67,7 @@ function how() {
 }
 
 function seal(dove = false) {
-  return `<span class="stationery-seal" aria-hidden="true">${dove ? brandMark() : '<span class="stationery-seal__letter">P</span>'}</span>`;
+  return `<span class="stationery-seal" aria-hidden="true">${dove ? brandMark({ emblem: true }) : '<span class="stationery-seal__letter">P</span>'}</span>`;
 }
 
 function ribbon(announcements) {
@@ -85,8 +85,6 @@ function ribbon(announcements) {
 }
 
 function home(templates, opts = {}) {
-  const lead = ['birthday', 'wedding', 'anniversary'].map(key => templates.find(tpl => categoryKey(tpl) === key)).filter(Boolean);
-  const carousel = [...lead, ...templates.filter(tpl => !lead.includes(tpl))];
   return storefrontPage('Customizable Digital Invitation Websites — Paigaam', `
 <main>
   <section class="stationery-hero">
@@ -94,7 +92,7 @@ function home(templates, opts = {}) {
       <div class="stationery-envelope" aria-hidden="true">
         <div class="stationery-envelope__flap"></div>
         <div class="stationery-envelope__back"></div>
-        <div class="stationery-envelope__letter">${brandMark()}<span>SENDING<br>LOVE<br>ALWAYS</span></div>
+        <div class="stationery-envelope__letter">${brandMark()}</div>
         <img class="stationery-envelope__folds" src="/brand/envelope-folds.svg" alt="" width="560" height="220" fetchpriority="high">
         ${seal()}
       </div>
@@ -114,7 +112,7 @@ function home(templates, opts = {}) {
       ${categories('all', value => '/templates' + (value === 'all' ? '' : '?occasion=' + value))}
       <div class="stationery-carousel">
         <button class="stationery-carousel__arrow" type="button" data-carousel-direction="-1" aria-label="Previous templates">${icon('left')}</button>
-        <div class="stationery-carousel__track" data-carousel>${carousel.map((tpl, index) => card(tpl, { compact: true, eager: index < 3 })).join('')}</div>
+        <div class="stationery-carousel__track" data-carousel>${templates.map((tpl, index) => card(tpl, { compact: true, eager: index < 3 })).join('')}</div>
         <button class="stationery-carousel__arrow" type="button" data-carousel-direction="1" aria-label="Next templates">${icon('right')}</button>
       </div>
       <p class="stationery-empty" data-empty${templates.length ? ' hidden' : ''}>No templates in this category yet.</p>

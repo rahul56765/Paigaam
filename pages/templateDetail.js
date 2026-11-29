@@ -56,11 +56,13 @@ function templateDetail(tpl, { baseUrl = '', templates = [] } = {}) {
       <span class="stationery-tag">${esc(tpl.category)}</span>
       <p>${esc(tpl.description)}</p>
       <div class="stationery-detail__price">${priceLabel(tpl, true)}</div>
-      <ul class="stationery-features">${features.filter(([name]) => !tpl.config?.custom || !['pen','photo'].includes(name)).map(([name, label]) => `<li><span>${icon(name)}</span>${label}</li>`).join('')}</ul>
-      <div class="stationery-detail__actions">
-        <a class="stationery-button" href="/create/${slug}" data-track="template_create_clicked" data-template="${slug}">${tpl.config?.custom ? 'Get this Paigaam' : 'Create Paigaam'} ${icon('right')}</a>
-        <a class="stationery-button stationery-button--outline" href="${esc(url)}" target="_blank" rel="noopener" data-track="template_previewed" data-template="${slug}">${icon('eye')} View Full Preview ${icon('external')}</a>
-      </div>
+    </div>
+  </div>
+  <div class="stationery-detail__options">
+    <ul class="stationery-features" aria-label="Template features">${features.filter(([name]) => !tpl.config?.custom || !['pen','photo'].includes(name)).map(([name, label]) => `<li><span>${icon(name)}</span>${label}</li>`).join('')}</ul>
+    <div class="stationery-detail__actions">
+      <a class="stationery-button" href="/create/${slug}" data-track="template_create_clicked" data-template="${slug}">${tpl.config?.custom ? 'Get this Paigaam' : 'Create Paigaam'} ${icon('right')}</a>
+      <a class="stationery-button stationery-button--outline" href="${esc(url)}" target="_blank" rel="noopener" data-track="template_previewed" data-template="${slug}">View Full Preview ${icon('external')}</a>
     </div>
   </div>
   <section class="stationery-page-index" data-page-index hidden aria-label="Template pages">
