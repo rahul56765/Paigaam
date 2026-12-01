@@ -307,6 +307,7 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
     m = p.match(/^\/template-view\/([a-z0-9-]+)$/);
     if (method === 'GET' && m) {
       const tpl = q.templateBySlug(m[1]);
+      if (tpl?.slug === 'birthday-memory-book' && tpl.status !== 'published' && getAdmin(req)) return send(res, 200, templateSampleView(tpl, BASE_URL), 'text/html; charset=utf-8', { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
       if (!tpl || tpl.status !== 'published') return send(res, 404, errorPage('404', 'Nothing to show here.', 'This template view has wandered away.'));
       return send(res, 200, templateSampleView(tpl, BASE_URL), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     }
@@ -425,7 +426,7 @@ const server = http.createServer((req, res) => creatorTracking.runRequest(req, r
       const pg = q.paigaamById(body.id);
       if (!pg) return json(res, 404, { error: 'not_found' });
       // These templates must use their owner-checked, strictly validated checkout endpoints.
-      if (pg.template_slug === 'divya-vivah' || pg.template_slug === 'little-love' || pg.template_slug === 'sita-kalyanam' || pg.template_slug === 'vaidehi') return json(res, 403, { error: 'use_template_endpoint' });
+      if (pg.template_slug === 'divya-vivah' || pg.template_slug === 'little-love' || pg.template_slug === 'sita-kalyanam' || pg.template_slug === 'vaidehi' || pg.template_slug === 'birthday-memory-book') return json(res, 403, { error: 'use_template_endpoint' });
       if (Number(pg.template_price) <= 0) return json(res, 400, { error: 'not_paid' });
       if (pg.payment_status === 'paid') {
         const pub = pg.status === 'published' ? pg : publishPaigaam(pg);

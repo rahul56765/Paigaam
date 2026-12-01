@@ -40,7 +40,9 @@
     "test:little-love": "node --test tests/bfday-little-love.test.js tests/bfday-little-love-api.test.js",
     "test:sita-kalyanam": "node --test tests/bfday-sita-kalyanam.test.js tests/bfday-sita-kalyanam-api.test.js tests/bfday-sita-kalyanam-editor.test.js tests/bfday-sita-kalyanam-paid.test.js",
     "test:vaidehi": "node --test tests/bfday-vaidehi.test.js tests/bfday-vaidehi-api.test.js tests/bfday-vaidehi-paid.test.js",
-    "test:birthday-memory-book": "node --test tests/birthday-memory-book.test.js"
+    "test:birthday-memory-book": "node --test tests/birthday-memory-book.test.js",
+    "test:birthday-memory-book:api": "node scripts/test-birthday-memory-book.js",
+    "test:birthday-memory-book:browser": "node scripts/test-birthday-memory-book.js --browser"
   },
   "engines": {
     "node": ">=22.5.0 <25"

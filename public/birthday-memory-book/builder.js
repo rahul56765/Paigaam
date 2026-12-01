@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const boot=JSON.parse(document.getElementById('boot').textContent), form=document.getElementById('memory-form'), status=document.getElementById('status'), picker=document.getElementById('photos'), save=document.getElementById('save'), pay=document.getElementById('pay');
- let id=boot.id, photos=boot.data.photos||[], selected=null, pending=null, readyPreview=!!id;
+ let id=boot.id, photos=boot.data.photos||[], selected=null, pending=null, readyPreview=false, revision=0;
  const endpoint='/api/birthday-memory-book/';
  const say=t=>{status.textContent=t;};
  const displayPhotos=()=>{const list=document.getElementById('photo-list');list.replaceChildren();for(const p of photos){const i=document.createElement('img');i.src=p.url;i.alt='Selected memory';list.append(i);}};
@@ -15,12 +15,12 @@
   try{const image=new Image();image.src=url;await image.decode();const scale=Math.min(1,1500/Math.max(image.naturalWidth,image.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);const b=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.8));if(!b||b.size>2*1024*1024)throw Error('Photo could not be compressed below 2 MB.');return b;}finally{URL.revokeObjectURL(url);}
  }
  picker.addEventListener('change',()=>{const files=Array.from(picker.files);if(!files.length)return;if(files.length>9){picker.value='';say('Select at most nine photos.');return;}selected=files;pending=null;readyPreview=false;say(files.length+' photographs selected. Save to preview.');});
- form.addEventListener('input',()=>{readyPreview=false;});
+ form.addEventListener('input',()=>{revision++;readyPreview=false;});
  async function persist(){
   if(!form.reportValidity())throw Error('Complete the required details.');
   if(!/^\+?[\d\s()-]{8,24}$/.test(form.elements.whatsapp.value)||form.elements.whatsapp.value.replace(/\D/g,'').length<8||form.elements.whatsapp.value.replace(/\D/g,'').length>15)throw Error('Enter a valid WhatsApp number with country code.');
   if(!selected&&!photos.length)throw Error('Choose at least one photograph.');
-  const details=data();
+  const details=data(), savedRevision=revision;
   if(!id){const draft=await post('draft',{customer_data:details});id=draft.id;}
   if(selected){
    if(!pending)pending={files:selected,uploaded:[]};
@@ -32,7 +32,7 @@
    photos=pending.uploaded;selected=null;pending=null;picker.value='';displayPhotos();
   }
   const draft=await post('draft',{id,customer_data:{...details,photos}});
-  preview(draft.previewUrl);readyPreview=true;say('Saved. Your free preview is ready.');return draft;
+  preview(draft.previewUrl);readyPreview=revision===savedRevision;say(readyPreview?'Saved. Your free preview is ready.':'Details changed while saving. Save again to preview the latest version.');return draft;
  }
  function lock(b){save.disabled=pay.disabled=picker.disabled=b;}
  async function checkout(result){
