@@ -22,7 +22,7 @@ function demoUrl(tpl) {
   const fixed = tpl.config?.appPath;
   if (tpl.config?.custom && typeof fixed === 'string' && /^\/(?![\/\\])/.test(fixed)) return fixed;
   const route = { 'ganapati-aagman': 'ganapati', 'lavender-tic-tac-toe-bloom': 'lavender-bloom' }[tpl.slug] || tpl.slug;
-  const dedicated = ['ganapati-aagman', 'saalgirah', 'birthday-paigaam', 'birthday-scrapbook', 'shaadi-paigaam',
+  const dedicated = ['ganapati-aagman', 'saalgirah', 'birthday-paigaam', 'birthday-scrapbook', 'birthday-memory-book', 'shaadi-paigaam',
     'suvarna-vivah', 'lavender-tic-tac-toe-bloom', 'ganpati-courtyard', 'maafi', 'love-awaits',
     'sawaal', 'love-album', 'valentine-say-yes', 'sau-wajah'];
   if (!tpl.config?.custom && (bfday.has(tpl.slug) || dedicated.includes(tpl.slug))) return `/${route}/demo`;
