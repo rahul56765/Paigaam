@@ -19,6 +19,7 @@ const GALLERY_CONTROLS = `
 [data-gallery] .gallery-back svg{width:20px;height:20px}
 [data-gallery] .gallery-topline::after{content:"";width:59px;flex-shrink:0}
 [data-gallery] .gallery-toolbar{padding:7px 0 10px}
+[data-gallery] .gallery-toolbar h2 em{font:400 1.03em/1 var(--stationery-script);letter-spacing:0}
 [data-gallery] .gallery-toolbar h2{font-size:clamp(1.65rem,4vw,2.6rem);margin:0 0 7px}
 [data-gallery] .gallery-search{display:flex;align-items:center;gap:8px;position:relative}
 [data-gallery] .gallery-search-field{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:1px solid var(--stationery-line);border-radius:999px;background:var(--white);padding:0 10px}
