@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {validate}=require('../templates/birthday-memory-book/schema');
+const {render}=require('../templates/birthday-memory-book/render');
+const cfg=require('../templates/birthday-memory-book/config');
+const url='/birthday-paigaam/media/'+'a'.repeat(48)+'.jpg';
+const valid={recipientName:'Meher',senderName:'Alex',age:'20',whatsapp:'919876543210',wish:'Birthday wish',memoryOne:'Memory A',memoryTwo:'Memory B',closing:'Final note',photos:[{url}]};
+test('registry configuration starts as draft',()=>{assert.equal(cfg.slug,'birthday-memory-book');assert.equal(cfg.initialStatus,'draft');});
+test('validation preserves custom fields and rejects invalid publish',()=>{let d=validate(valid,{publish:true});assert.equal(d.memoryOne,'Memory A');assert.equal(d.photos.length,1);assert.throws(()=>validate({...valid,whatsapp:''},{publish:true}));assert.throws(()=>validate({...valid,photos:Array(10).fill({url})}));assert.throws(()=>validate({...valid,closing:'x'.repeat(801)}));});
+test('recipient HTML has all five scenes and exactly nine photo placements',()=>{const html=render('recipient',validate(valid));for(const cls of ['opening','book-section','memories','film-section','closing-section'])assert.ok(html.includes(cls));assert.equal((html.match(/<img src=/g)||[]).length,9);assert.equal((html.match(/Film memory /g)||[]).length,5);assert.ok(html.includes('Memory A'));assert.ok(!html.includes(valid.whatsapp));});
+test('render escapes user text and rejects untrusted photo URLs',()=>{const html=render('recipient',{...valid,wish:'<script>alert(1)</script>',photos:[{url:'https://evil.example/x'}]});assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('evil.example'));});
