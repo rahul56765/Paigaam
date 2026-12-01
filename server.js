@@ -170,10 +170,13 @@ function seed() {
     if (!q.templateBySlug(t.slug)) {
       q.templateInsert({
         name: t.name, slug: t.slug, category: t.category, description: t.description,
-        price: t.price, currency: t.currency, thumbnail_url: t.thumbnail_url || '', status: 'published',
+        price: t.price, currency: t.currency, thumbnail_url: t.thumbnail_url || '', status: t.initialStatus === 'draft' ? 'draft' : 'published',
         config: { name: t.name, fields: t.fields, sections: t.sections, theme: t.theme, custom: !!t.custom, editable: t.editable !== false, appPath: t.appPath },
       });
       console.log('[seed] template:', t.name);
+    } else if (t.slug === 'birthday-memory-book') {
+      // Owner-managed listing values remain authoritative for this template.
+      continue;
     } else if (t.custom) {
       // keep custom template config fresh on every boot (cheap, idempotent)
       const cur = q.templateBySlug(t.slug);
