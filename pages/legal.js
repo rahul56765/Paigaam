@@ -6,7 +6,7 @@ const PAGES = {
   privacy: {
     title: 'Privacy Policy | Paigaam',
     h1: 'Privacy Policy',
-    updated: 'Last updated 28 October 2026',
+    updated: 'Last updated 4 December 2026',
     body: `
       <h3>What we collect</h3>
       <p>Paigaam is made for personal messages, so we keep data to a minimum. When you create a Paigaam we store the details you enter (names, dates, your message and any photograph you choose to upload) — only so your page can be rendered and shared.</p>
@@ -14,9 +14,12 @@ const PAGES = {
       <h3>Creator referrals and coupons</h3>
       <p>When you follow a creator’s tracked link we record the destination, timestamp and a random browser identifier. First-party cookies remember the latest active creator referral for up to 30 days and any creator or Paigaam coupon code you apply during checkout. We do not use device fingerprinting or store your IP address in referral records. Known link-preview bots are excluded, but visits are approximate browser-based counts, not identified people.</p>
       <p>Only one coupon is applied. A creator-specific code attributes the sale to that creator; a Paigaam offer code discounts the order, while an eligible creator link can still receive commission; without a coupon the last eligible creator link can receive commission from the amount you actually pay. Coupon entry is shown only in the checkout review after you start a paid purchase; the total updates before you choose to continue to the payment provider. Creators see aggregate performance and non-personal order references, not your name, contact details, message or invitation. Blocking cookies or changing browser may prevent attribution. Refunds adjust commission; accounting and payout records are retained for reconciliation. Creators use a separate password-protected account; passwords are stored as salted hashes, never recoverable plaintext. A successful creator sign-in records its timestamp and increments a sign-in count. We also classify the browser User-Agent into broad device (phone/tablet/desktop), browser and operating-system categories, and update a throttled last-active timestamp on authenticated portal visits. Paigaam admins can see these access details and the count of unexpired sessions for account security and partner operations. We retain only the coarse categories, not the raw User-Agent string, and do not store IP addresses for this analytics. Device categories are approximate; existing accounts are not retroactively assigned login details.</p>
+      <h3>Advertising and cookies</h3>
+      <p>Paigaam may display Google AdSense advertisements on public browsing pages. Google and its advertising partners may use cookies, local storage, IP addresses, device information and other identifiers to serve and measure ads, including personalized ads where permitted and consented to. We do not intentionally send invitation messages, uploaded photographs or checkout details to advertising providers. Personalized invitation pages and checkout do not contain advertising placements.</p>
+      <p>Learn how Google uses information from partner websites at <a href="https://policies.google.com/technologies/partner-sites">Google Privacy &amp; Terms</a>. You can manage personalized advertising at <a href="https://myadcenter.google.com/">My Ad Center</a> and use available consent controls or browser cookie settings to manage your choices.</p>
       <h3>What we never do</h3>
       <ul>
-        <li>We never sell your data, and there is no advertising on Paigaam.</li>
+        <li>We do not sell your personal information. Advertising on public browsing pages is described above.</li>
         <li>We never read your messages into a marketing list.</li>
         <li>Customers can create Paigaams without an account; creator partners sign in to their separate portal.</li>
       </ul>

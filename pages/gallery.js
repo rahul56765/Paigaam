@@ -1,6 +1,7 @@
 'use strict';
 
 const { esc } = require('../lib/layout');
+const { displayAd } = require('../lib/displayAds');
 const { bySlug, occasionForCategory } = require('../lib/occasions');
 const { storefrontPage, wave, categories, matchesCategory, card } = require('../lib/storefront');
 
@@ -114,6 +115,7 @@ function gallery(templates, state = {}, opts = {}) {
     <div class="stationery-grid" id="tplGrid">${list.map((tpl, index) => card(tpl, { hidden: !matchesCategory(tpl, occasion), eager: index < 2 })).join('')}</div>
     <p class="stationery-empty" data-empty${visible ? ' hidden' : ''}>No templates match these filters. <a href="/templates">View all templates</a></p>
     <span class="stationery-sr" data-count role="status">${visible} templates</span>
+    ${!query && visible >= 6 ? displayAd('catalogue') : ''}
   </section>
 </main>
 <script>

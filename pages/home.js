@@ -1,5 +1,6 @@
 'use strict';
 const { esc } = require('../lib/layout');
+const { displayAd } = require('../lib/displayAds');
 const { storefrontPage, categories, card, brandMark, wave, icon } = require('../lib/storefront');
 
 /** Decorative line-art marks for the occasion cards (ivory ink on dark). */
@@ -119,6 +120,7 @@ function home(templates, opts = {}) {
       <a class="stationery-button stationery-button--outline stationery-collection__all" href="/templates" data-track="cta_click" data-label="featured_all">View All Templates ${icon('right')}</a>
     </div>
   </section>
+  ${templates.length >= 6 ? displayAd('home') : ''}
   ${how()}
 </main>`, { current: '/', surface: 'home', brand: 'home' });
 }
