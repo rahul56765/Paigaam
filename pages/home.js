@@ -122,7 +122,12 @@ function home(templates, opts = {}) {
   </section>
   ${templates.length >= 6 ? displayAd('home') : ''}
   ${how()}
-</main>`, { current: '/', surface: 'home', brand: 'home' });
+  <section class="stationery-wrap" style="max-width:820px;margin:36px auto;padding:0 20px 24px">
+    <h2>Digital invitations for your special occasions</h2>
+    <p>Choose a design for a wedding, birthday, anniversary or personal surprise. Add your own names, photos and message, preview the experience, and share your finished invitation as a link or QR code.</p>
+    <p>Explore <a href="/templates/wedding">wedding invitations</a>, <a href="/templates/birthday">birthday surprises</a> and <a href="/templates/anniversary">anniversary templates</a>. See each design before you decide which one to personalize.</p>
+  </section>
+</main>`, { current: '/', surface: 'home', brand: 'home', description: 'Create personalized digital wedding invitations, birthday surprise websites and anniversary greetings with Paigaam. Browse templates, add your details, preview and share by link or QR code.', headExtra: '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Paigaam","url":"https://paigaam.cc/"}</script>' });
 }
 
 module.exports = { home, occasionCard, occArt };

@@ -142,7 +142,7 @@ function gallery(templates, state = {}, opts = {}) {
     if(img.complete&&!img.naturalWidth)fail();
   });
 })();
-</script>`, { current: '/templates', surface: 'catalogue', headExtra: GALLERY_CONTROLS });
+</script>`, { current: '/templates', surface: 'catalogue', description: 'Browse customizable digital invitation websites, birthday surprises, wedding invites and anniversary greetings. Find a design, preview it and make it yours with Paigaam.', headExtra: GALLERY_CONTROLS });
 }
 
 module.exports = { gallery };

@@ -224,6 +224,7 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
     const u = new URL(req.url, BASE_URL);
     const p = u.pathname.replace(/\/+$/, '') || '/';
     const method = req.method;
+    if (/^\/(?:admin(?:\/|$)|p\/|create\/|preview\/|pay\/|recover\/|invitation-ready\/|go\/|template-view\/)/.test(p) || /\/(?:preview|create|pay|recover)\//.test(p)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     let m;
 
     if (await creatorTracking.handle(req, res, u, {baseUrl: BASE_URL})) return;
@@ -556,7 +557,7 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
     }
 
     /* ---------- SEO: sitemap.xml (public pages only) ---------- */
-    if (method === 'GET' && p === '/sitemap.xml') {
+    if (['GET', 'HEAD'].includes(method) && p === '/sitemap.xml') {
       const origin = BASE_URL.replace(/\/$/, '');
       const urls = [
         { loc: origin + '/', priority: '1.0' },
@@ -566,21 +567,22 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
       for (const o of OCCASIONS) urls.push({ loc: `${origin}/templates/${o.slug}`, priority: '0.8' });
       for (const t of q.templatesPublished()) urls.push({ loc: `${origin}/templates/${t.slug}`, priority: '0.7' });
       urls.push({ loc: origin + '/contact', priority: '0.4' });
-      const now = new Date().toISOString().slice(0, 10);
+      for (const slug of ['privacy','terms','refund']) urls.push({loc: origin + '/' + slug, priority: '0.4'});
+      const unique = [...new Map(urls.map(item => [item.loc, item])).values()];
       const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${now}</lastmod><priority>${u.priority}</priority></url>`).join('\n')}
+${unique.map(u => `  <url><loc>${esc(u.loc)}</loc></url>`).join('\n')}
 </urlset>`;
-      return send(res, 200, xml, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+      return send(res, 200, method === 'HEAD' ? '' : xml, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     }
 
     /* ---------- SEO: robots.txt (admin/private routes blocked) ---------- */
-    if (method === 'GET' && p === '/robots.txt') {
+    if (['GET', 'HEAD'].includes(method) && p === '/robots.txt') {
       const origin = BASE_URL.replace(/\/$/, '');
-      const txt = `User-agent: *
-Allow: /
+      const rules = `Allow: /
+Allow: /ads.txt
+Allow: /sitemap.xml
 Disallow: /admin
-Disallow: /admin/
 Disallow: /create/
 Disallow: /preview/
 Disallow: /pay/
@@ -588,10 +590,11 @@ Disallow: /recover/
 Disallow: /invitation-ready/
 Disallow: /go/
 Disallow: /api/
-
-Sitemap: ${origin}/sitemap.xml
+Disallow: /p/
+Disallow: /template-view/
 `;
-      return send(res, 200, txt, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=86400' });
+      const txt = ['*', 'Googlebot', 'Mediapartners-Google', 'Google-Display-Ads-Bot'].map(agent => 'User-agent: ' + agent + '\n' + rules).join('\n') + '\nSitemap: ' + origin + '/sitemap.xml\n';
+      return send(res, 200, method === 'HEAD' ? '' : txt, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     }
 
     /* ---------- Analytics: anonymous funnel events (no PII) ---------- */
