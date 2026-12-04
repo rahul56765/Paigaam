@@ -94,6 +94,9 @@ const send = (res, code, body, type = 'text/html; charset=utf-8', headers = {}) 
   res.writeHead(code, { 'Content-Type': type, ...headers });
   res.end(body);
 };
+// AdSense verification on public catalogue pages only; never on customer invitations or checkout.
+const ADSENSE_CODE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4583053827931361" crossorigin="anonymous"></script>';
+const sendStorefront = (res, body) => send(res, 200, body.replace('</head>', ADSENSE_CODE + '\n</head>'));
 const redirect = (res, to, headers = {}) => { res.writeHead(303, { Location: to, ...headers }); res.end(); };
 const json = (res, code, obj) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8');
 
@@ -271,10 +274,14 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
       });
     }
 
+    if (['GET', 'HEAD'].includes(method) && p === '/ads.txt') {
+      return send(res, 200, method === 'HEAD' ? '' : 'google.com, pub-4583053827931361, DIRECT, f08c47fec0942fa0\n', 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    }
+
     /* ---------- public ---------- */
     if (method === 'GET' && p === '/') {
       const tpls = q.templatesPublished();
-      return send(res, 200, home(tpls, { announcements: q.ribbonActive() }));
+      return sendStorefront(res, home(tpls, { announcements: q.ribbonActive() }));
     }
     if (method === 'GET' && p === '/occasions') {
       const counts = {};
@@ -282,13 +289,13 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
         const occ = occasionForCategory(t.category);
         if (occ) counts[occ.slug] = (counts[occ.slug] || 0) + 1;
       }
-      return send(res, 200, occasionsIndex(counts));
+      return sendStorefront(res, occasionsIndex(counts));
     }
     if (method === 'GET' && p === '/templates') {
       const rows30 = q.eventsTemplateCounts(30);
       const scores = {};
       for (const r of rows30) scores[r.slug] = (scores[r.slug] || 0) + r.n;
-      return send(res, 200, gallery(q.templatesPublished(), {
+      return sendStorefront(res, gallery(q.templatesPublished(), {
         q: u.searchParams.get('q') || '',
         occasion: u.searchParams.get('occasion') || 'all',
         price: u.searchParams.get('price') || 'all',
@@ -301,10 +308,10 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
     m = p.match(/^\/templates\/([a-z0-9-]+)$/);
     if (method === 'GET' && m) {
       const occ = occasionBySlug[m[1]];
-      if (occ) return send(res, 200, occasionPage(occ, q.templatesPublished()));
+      if (occ) return sendStorefront(res, occasionPage(occ, q.templatesPublished()));
       const tpl = q.templateBySlug(m[1]);
       if (!tpl || tpl.status !== 'published') return send(res, 404, errorPage('404', 'This Paigaam seems to have wandered away.', "Let's take you back to the collection."));
-      return send(res, 200, templateDetail(tpl, { baseUrl: BASE_URL, templates: q.templatesPublished() }));
+      return sendStorefront(res, templateDetail(tpl, { baseUrl: BASE_URL, templates: q.templatesPublished() }));
     }
     // Bare, sample-data render of a template — powers live-scrolling card thumbnails.
     m = p.match(/^\/template-view\/([a-z0-9-]+)$/);
