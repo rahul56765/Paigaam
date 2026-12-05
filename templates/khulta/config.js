@@ -50,7 +50,7 @@ const DOORS = [
 module.exports = {
   slug: 'khulta',
   family: 'bfday',
-  name: 'Khulta',
+  name: 'The Love Door',
   category: 'Love',
   price: 0,
   currency: 'INR',
@@ -95,7 +95,7 @@ module.exports = {
   ],
 
   create: {
-    eyebrow: 'Khulta · One Door Opens Every Day',
+    eyebrow: 'The Love Door · One Door Opens Every Day',
     headline: 'Seven doors. One opens every day.',
     intro: 'A surprise that lasts a week, not five minutes. Seven little doors on a warm wall; each midnight one more unlocks, and behind it is a photo, a note, a song or a promise from you. On day seven the heart fills and the big reveal opens.',
     noun: 'doors',
