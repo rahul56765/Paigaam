@@ -139,7 +139,7 @@ function render(paigaam = {}, opts = {}) {
   const unlocked = Math.max(0, Math.min(7, day));
   const firstOpens = opensLabel(d.startDate, 0, today);
 
-  const title = d.recipientName ? `Khulta — seven doors for ${d.recipientName}` : 'Khulta — one door opens every day';
+  const title = d.recipientName ? `The Love Door — seven doors for ${d.recipientName}` : 'The Love Door — one door opens every day';
   const description = d.senderName
     ? `${d.senderName} built you seven doors. One opens every day.`
     : 'Seven doors. One opens every day.';
@@ -187,7 +187,7 @@ ${jsonPayload('khData', { key, start: d.startDate || '', tz, preview, revealUrl:
   <main class="kh-wall">
     <header class="kh-head">
       <div class="kh-bigheart" id="khHeart" style="--fill:0" aria-hidden="true">${heart('kh-bigheart__line')}${heart('kh-bigheart__fill')}</div>
-      <h1 class="kh-title">Khulta</h1>
+      <h1 class="kh-title">The Love Door</h1>
       <p class="kh-sub">seven doors for <em>${escape(name)}</em></p>
       <p class="kh-status" id="khStatus" aria-live="polite">${unlocked === 0
     ? `The first door ${escape(firstOpens || 'opens soon')}. See you then.`
