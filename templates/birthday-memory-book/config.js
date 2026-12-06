@@ -5,6 +5,7 @@ module.exports = {
   price: 99, currency: 'INR', initialStatus: 'published', thumbnail_url: '/birthday-memory-book/cover.svg',
   version: 1, editable: true,
   fields: [
+    {id:'envelopeTitle', label:'Envelope letter title', type:'text', required:false, maxLength:28, group:'message'},
     {id:'recipientName', label:'Birthday person', type:'text', required:true, group:'people'},
     {id:'senderName', label:'Your name', type:'text', required:true, group:'people'},
     {id:'age', label:'Turning', type:'number', required:true, group:'people'},

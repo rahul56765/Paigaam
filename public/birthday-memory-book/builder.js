@@ -8,7 +8,7 @@
  displayPhotos();
  function preview(url){document.getElementById('live').src=url;document.getElementById('full').href=url;}
  if(id)preview('/birthday-memory-book/preview/'+encodeURIComponent(id));
- const data=()=>Object.fromEntries(['recipientName','senderName','age','whatsapp','wish','memoryOne','memoryTwo','closing'].map(k=>[k,form.elements[k].value.trim()]));
+ const data=()=>Object.fromEntries(['envelopeTitle','recipientName','senderName','age','whatsapp','wish','memoryOne','memoryTwo','closing'].map(k=>[k,form.elements[k].value.trim()]));
  async function post(action,body){const r=await fetch(endpoint+action,{method:'POST',headers:{'Content-Type':'application/json','X-Paigaam-WhatsApp':form.elements.whatsapp.value.trim()},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error==='missing_details'?'Complete the required details and add at least one photograph.':j.error||'Could not save');return j;}
  async function resize(file){
   const url=URL.createObjectURL(file);
