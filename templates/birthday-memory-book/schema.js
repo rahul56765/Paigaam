@@ -14,7 +14,7 @@ function validate(data, options={}) {
   const envelopeTitle=data.envelopeTitle ?? '';
   if(typeof envelopeTitle!=='string' || envelopeTitle.length>28 || /[\u0000-\u001f\u007f]/.test(envelopeTitle)) throw new InputError('validation');
   clean.envelopeTitle=envelopeTitle.trim()||'Happy Birthday';
-  if(options.publish && (!clean.recipientName||!clean.senderName||!clean.age||!clean.whatsapp||!clean.wish||!clean.closing||!clean.photos.length)) throw new InputError('missing_details');
+  if(options.publish && (!clean.recipientName||!clean.senderName||!clean.whatsapp||!clean.wish||!clean.closing||!clean.photos.length)) throw new InputError('missing_details');
   return clean;
 }
 module.exports={validate,limits};

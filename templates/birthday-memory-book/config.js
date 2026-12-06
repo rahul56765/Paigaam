@@ -8,7 +8,7 @@ module.exports = {
     {id:'envelopeTitle', label:'Envelope letter title', type:'text', required:false, maxLength:28, group:'message'},
     {id:'recipientName', label:'Birthday person', type:'text', required:true, group:'people'},
     {id:'senderName', label:'Your name', type:'text', required:true, group:'people'},
-    {id:'age', label:'Turning', type:'number', required:true, group:'people'},
+    {id:'age', label:'Turning (optional)', type:'number', required:false, group:'people'},
     {id:'whatsapp', label:'WhatsApp number', type:'text', required:true, group:'people'},
     ...['wish','memoryOne','memoryTwo','closing'].map((id,i)=>({id,label:['Birthday wish','First memory','Second memory','Final letter'][i],type:'textarea',required:i===0||i===3,group:'message'})),
     {id:'photos',label:'Memory photographs',type:'image',group:'photos'}
