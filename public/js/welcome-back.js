@@ -41,12 +41,16 @@
           : '<h2 style="font-size:20px;margin:0 0 8px;font-weight:600">Begin where you left off?</h2>'
             + '<p style="font-size:14px;color:#6b5d54;margin:0 0 18px">You were making <strong>' + esc(top.template) + '</strong>' + (top.names ? ' for ' + esc(top.names) : '') + '. Continue editing — nothing was lost.</p>'
             + '<div style="display:flex;gap:10px;flex-wrap:wrap">'
-            + '<a href="' + esc(top.preview) + '" style="background:#8F1018;color:#fff;border-radius:999px;padding:10px 22px;font-size:14px;font-weight:600;text-decoration:none">Continue editing</a>'
+            + '<a href="' + esc(top.edit || top.preview) + '" style="background:#8F1018;color:#fff;border-radius:999px;padding:10px 22px;font-size:14px;font-weight:600;text-decoration:none">Continue editing</a>'
             + '<button type="button" id="wbClose" style="background:transparent;color:#8F1018;border:1.5px solid #8F1018;border-radius:999px;padding:10px 22px;font-size:14px;font-weight:600;cursor:pointer">Start fresh</button>'
             + '</div>');
       document.body.appendChild(ask);
       function close() { sessionStorage.setItem('paigaam.welcomeDismissed', '1'); ask.remove(); }
-      ask.querySelector('#wbClose').addEventListener('click', close);
+      ask.querySelector('#wbClose').addEventListener('click', function () {
+        close();
+        // Fresh creation is an explicit navigation, not merely a dismissed popup.
+        if (!paidOne && top.fresh === '/create/birthday-memory-book?fresh=1') location.assign(top.fresh);
+      });
       // auto-dismiss after 12s so it never feels sticky
       setTimeout(function () { if (ask.parentNode) close(); }, 12000);
     }).catch(function () { /* never block the page */ });

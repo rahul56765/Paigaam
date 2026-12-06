@@ -438,6 +438,7 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
         paid: pg.payment_status === 'paid',
         url: pg.slug ? `${BASE_URL}/p/${pg.slug}` : '',
         preview: `/preview/${pg.id}`,
+        ...(pg.template_slug === 'birthday-memory-book' && ['draft','payment_pending'].includes(pg.status) && pg.payment_status !== 'paid' ? { edit: `/create/birthday-memory-book?draft=${encodeURIComponent(pg.id)}`, fresh: '/create/birthday-memory-book?fresh=1' } : {}),
       }));
       return json(res, 200, { paigaams: recents });
     }

@@ -8,6 +8,7 @@
  displayPhotos();
  function preview(url){document.getElementById('live').src=url;document.getElementById('full').href=url;}
  if(id)preview('/birthday-memory-book/preview/'+encodeURIComponent(id));
+ else { form.reset(); picker.value=''; }
  const data=()=>Object.fromEntries(['envelopeTitle','recipientName','senderName','age','whatsapp','wish','memoryOne','memoryTwo','closing'].map(k=>[k,form.elements[k].value.trim()]));
  async function post(action,body){const r=await fetch(endpoint+action,{method:'POST',headers:{'Content-Type':'application/json','X-Paigaam-WhatsApp':form.elements.whatsapp.value.trim()},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error==='missing_details'?'Complete the required details and add at least one photograph.':j.error||'Could not save');return j;}
  async function resize(file){
@@ -21,7 +22,7 @@
   if(!/^\+?[\d\s()-]{8,24}$/.test(form.elements.whatsapp.value)||form.elements.whatsapp.value.replace(/\D/g,'').length<8||form.elements.whatsapp.value.replace(/\D/g,'').length>15)throw Error('Enter a valid WhatsApp number with country code.');
   if(!selected&&!photos.length)throw Error('Choose at least one photograph.');
   const details=data(), savedRevision=revision;
-  if(!id){const draft=await post('draft',{customer_data:details});id=draft.id;}
+  if(!id){const draft=await post('draft',{customer_data:details});id=draft.id;history.replaceState(null,'','/create/birthday-memory-book?draft='+encodeURIComponent(id));}
   if(selected){
    if(!pending)pending={files:selected,uploaded:[]};
    for(let i=pending.uploaded.length;i<pending.files.length;i++){
