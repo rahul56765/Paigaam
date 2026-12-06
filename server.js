@@ -100,7 +100,7 @@ const sendStorefront = (res, body) => send(res, 200, body.replace('</head>', ADS
 const redirect = (res, to, headers = {}) => { res.writeHead(303, { Location: to, ...headers }); res.end(); };
 const json = (res, code, obj) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8');
 
-const MIME = { '.mp4':'video/mp4', '.mp3':'audio/mpeg', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.gif':'image/gif', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.ttf':'font/ttf', '.txt':'text/plain', '.json':'application/json', '.html':'text/html; charset=utf-8', '.map':'application/json' };
+const MIME = { '.mp4':'video/mp4', '.mp3':'audio/mpeg', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.gif':'image/gif', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.ttf':'font/ttf', '.txt':'text/plain', '.json':'application/json', '.glb':'model/gltf-binary', '.html':'text/html; charset=utf-8', '.map':'application/json' };
 function serveStatic(req, res, urlPath) {
   let rel; try { rel = decodeURIComponent(urlPath).replace(/^\/+/, ''); } catch { return false; }
   if (rel.includes('\0') || rel.includes('\\')) return false;
@@ -177,7 +177,7 @@ function seed() {
     if (!q.templateBySlug(t.slug)) {
       q.templateInsert({
         name: t.name, slug: t.slug, category: t.category, description: t.description,
-        price: t.price, currency: t.currency, thumbnail_url: t.thumbnail_url || '', status: 'published',
+        price: t.price, list_price: t.list_price, currency: t.currency, thumbnail_url: t.thumbnail_url || '', status: 'published',
         config: { name: t.name, fields: t.fields, sections: t.sections, theme: t.theme, custom: !!t.custom, editable: t.editable !== false, appPath: t.appPath },
       });
       console.log('[seed] template:', t.name);
@@ -417,7 +417,7 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
       const prefix = [shaadiPaigaam.SLUG, suvarnaVivah.SLUG].includes(pg.template_slug) ? '/' : '/p/';
       const liveUrl = BASE_URL + prefix + pg.slug;
       if (m[2]) return send(res, 200, qrSVG(liveUrl, { module: 8, margin: 4, dark: '#1c171c', light: '#ffffff' }), 'image/svg+xml', { 'Cache-Control': 'private, max-age=3600' });
-      return send(res, 200, invitationSuccess(pg, liveUrl, { celebrate: q.paigaamHasPaidOrder(pg.id) }), 'text/html; charset=utf-8', { 'Cache-Control': 'private, no-store' });
+      return send(res, 200, invitationSuccess(pg, liveUrl, { celebrate: q.paigaamHasPaidOrder(pg.id), editLettersUrl: bfday.editLettersUrl(req, pg) }), 'text/html; charset=utf-8', { 'Cache-Control': 'private, no-store' });
     }
     if (method === 'GET' && p === '/contact') {
       return send(res, 200, contactPage(q.settings()));
@@ -449,7 +449,7 @@ const server = http.createServer((req, res) => customerContact.runDraftRequest(r
       const pg = q.paigaamById(body.id);
       if (!pg) return json(res, 404, { error: 'not_found' });
       // These templates must use their owner-checked, strictly validated checkout endpoints.
-      if (pg.template_slug === 'divya-vivah' || pg.template_slug === 'little-love' || pg.template_slug === 'sita-kalyanam' || pg.template_slug === 'vaidehi' || pg.template_slug === 'birthday-memory-book') return json(res, 403, { error: 'use_template_endpoint' });
+      if (['divya-vivah', 'little-love', 'sita-kalyanam', 'vaidehi', 'birthday-memory-book', 'christmas-snow-village'].includes(pg.template_slug)) return json(res, 403, { error: 'use_template_endpoint' });
       if (Number(pg.template_price) <= 0) return json(res, 400, { error: 'not_paid' });
       if (pg.payment_status === 'paid') {
         const pub = pg.status === 'published' ? pg : publishPaigaam(pg);
@@ -953,7 +953,7 @@ function buildTemplateFromForm(form) {
       // Mirror lib/bfday/fields.js TYPES + the classic types the seeded
       // registry ships (list/select/url included) so editing any stock
       // template in the admin UI never trips on its own schema.
-      if (!['text', 'textarea', 'date', 'time', 'number', 'image', 'list', 'select', 'url', 'bgm', 'audio'].includes(f.type)) throw new Error(`Unknown field type "${f.type}".`);
+      if (!['text', 'textarea', 'date', 'time', 'number', 'image', 'list', 'select', 'url', 'bgm', 'audio', 'boolean'].includes(f.type)) throw new Error(`Unknown field type "${f.type}".`);
       if (!f.group) f.group = 'people';
     }
   } catch (e) {

@@ -70,6 +70,7 @@ function scalarField(f) {
   if (f.type === 'text' || f.type === 'bgm') control = `<input type="text" ${common} maxlength="${f.maxLength}"${ph} autocomplete="off">`;
   else if (f.type === 'url') control = `<input type="url" ${common} maxlength="${f.maxLength}"${ph} inputmode="url" autocomplete="off">`;
   else if (f.type === 'date') control = `<input type="date" ${common} min="1900-01-01" max="2200-12-31">`;
+  else if (f.type === 'boolean') control = `<input type="checkbox" role="switch" ${common}${f.default ? ' checked' : ''}>`;
   else if (f.type === 'number') control = f.slider
     ? `<div class="bf-range-control"><input type="range" ${common} min="${f.min}" max="${f.max}" step="1" value="${f.default == null ? f.min : f.default}"><output data-range-value-for="${escape(f.id)}">${escape(f.default == null ? f.min : f.default)}${escape(f.unit || '')}</output></div>`
     : `<input type="number" ${common} min="${f.min}" max="${f.max}" step="1" inputmode="numeric"${ph}>`;
@@ -79,6 +80,7 @@ function scalarField(f) {
   } else {
     return '';
   }
+  if (f.type === 'boolean') return `<div class="field field--bgm" data-type="boolean"><label class="bgm-none">${control} <span>${escape(f.label)}</span></label></div>`;
   return `<div class="field" data-type="${f.type}">
   <label for="${id}">${escape(f.label)}${reqMark(f)}</label>
   ${control}
@@ -124,11 +126,20 @@ function fieldHTML(f) {
 
 /** @param t a family entry: { slug, config, fields }; opts carry the LIVE db price (owner-set). */
 function bfdayCreatePage(t, opts = {}) {
-  const c = t.config, create = c.create || {};
-  // The owner's admin-set price is the truth; config price is a fallback.
-  c.price = opts.price != null ? opts.price : (c.price | 0);
+  const c = { ...t.config }, editing = opts.editPublished;
+  const create = editing ? {
+    ...c.create, headline: 'Edit your village letters',
+    intro: 'Update the letters in your published village. Your guests can use the same link.',
+    resultLine: 'Your updated letters are live.',
+  } : c.create || {};
+  c.price = editing ? 0 : (opts.price ?? (c.price | 0));
   c.listPrice = opts.listPrice | 0;
-  const byId = new Map(t.fields.map(f => [f.id, f]));
+  const fields = editing ? t.fields.filter(f => c.publishedLetterFields.includes(f.id)) : t.fields;
+  const byId = new Map(fields.map(f => [f.id, f]));
+  if (editing) {
+    c.steps = c.steps.map(step => ({ title: step.title, fields: step.fields.filter(id => byId.has(id)) }))
+      .filter(step => step.fields.length);
+  }
   const steps = [
     ...c.steps.map(s => ({ title: s.title })),
     { title: 'Look it over' },
@@ -139,7 +150,9 @@ function bfdayCreatePage(t, opts = {}) {
   const spec = {
     slug: t.slug,
     name: c.name,
-    fields: t.fields,
+    fields,
+    imagePolicy: c.imagePolicy,
+    editPublished: editing,
     lastStep: lastFormStep,
     stepFields: [...c.steps.map(s => s.fields), []],
     noun: create.noun || 'Paigaam',
@@ -165,7 +178,7 @@ ${jsonPayload('bfSpec', spec)}
 <style>:root { --bg: ${escape(theme.bg)}; --ink: ${escape(theme.ink)}; --accent: ${escape(theme.accent)}; --soft: ${escape(theme.soft)}; }${darkThemeOverride(theme)}</style>
 ${t.slug === 'patra-vivah' ? '<link rel="stylesheet" href="/bfday/family-editor.css?v=1"><script src="/bfday/family-maps.js?v=1" defer></script><script src="/bfday/family-editor.js?v=1" defer></script>' : ''}
 ${t.fields.some(f => f.editor === 'nested-itinerary') ? '<script src="/bfday/itinerary-editor.js?v=1" defer></script>' : ''}
-${['love-letter', 'anniversary-blue'].includes(t.slug) ? `<script src="/${S}/crop.js" defer></script><script src="/${S}/editor.js?release=creator-inline-coupon-20261030" defer></script>` : (t.slug === 'sita-kalyanam' ? '<script src="/bfday/create.js?v=8&release=sita-kalyanam-20261103" defer></script>' : '<script src="/bfday/create.js?v=7&release=patra-family-20261030" defer></script>')}
+${['love-letter', 'anniversary-blue'].includes(t.slug) ? `<script src="/${S}/crop.js" defer></script><script src="/${S}/editor.js?release=creator-inline-coupon-20261030" defer></script>` : (c.imagePolicy ? '<script src="/bfday/create.js?v=9&release=christmas-village" defer></script>' : t.slug === 'sita-kalyanam' ? '<script src="/bfday/create.js?v=8&release=sita-kalyanam-20261103" defer></script>' : '<script src="/bfday/create.js?v=7&release=patra-family-20261030" defer></script>')}
 <script src="/js/paigaam-pay.js?v=2&release=checkout-coupon-inline-create-20261030" defer></script>
 <script src="/js/qr-card.js?v=1" defer></script>
 ${opts.resumeDraft ? `<script src="/js/resume.js?v=1" defer></script>
@@ -183,7 +196,7 @@ ${opts.resumeDraft ? `<script src="/js/resume.js?v=1" defer></script>
       <ol id="progress" aria-label="Progress">
         ${steps.map((s, i) => `<li data-progress="${i}"><span class="step-number">0${i + 1}</span><span>${escape(s.title)}</span></li>`).join('')}
       </ol>
-      <p class="aside-note">Nothing is public until you press send. The preview follows your typing — no saving needed.</p>
+      <p class="aside-note">${editing ? 'The preview follows your typing. Save when you’re ready to update your gift.' : 'Nothing is public until you press send. The preview follows your typing — no saving needed.'}</p>
     </aside>
 
     <div class="paper">
@@ -197,13 +210,14 @@ ${opts.resumeDraft ? `<script src="/js/resume.js?v=1" defer></script>
         </section>`).join('\n\n        ')}
 
         <section data-step="${lastFormStep}" data-step-field="__review" class="step" hidden>
-          <h2 tabindex="-1">Ready to send</h2>
-          <p>Publish and share — it takes one tap.</p>
+          <h2 tabindex="-1">${editing ? 'Review your letters' : 'Ready to send'}</h2>
+          <p>${editing ? 'Save your changes to the village you already shared.' : 'Publish and share — it takes one tap.'}</p>
           <div id="review" class="review"></div>
           <p id="previewState" class="hint" aria-live="polite"></p>
+          ${create.fullPreview && !editing ? '<button type="button" class="button secondary" id="savePreview">Preview your village</button>' : ''}
           ${checkoutPanel}
-          <button type="button" id="publish" class="button publish" ${c.price > 0 ? 'disabled' : ''}>${c.price > 0 ? 'Checking your total…' : 'Publish this Paigaam'}</button>
-          <p class="hint">${c.price > 0 ? 'Secure payment via Razorpay. Your Paigaam publishes itself the moment payment lands.' : 'Free. The link stays live; only you can edit it before publishing.'}</p>
+          <button type="button" id="publish" class="button publish" ${c.price > 0 ? 'disabled' : ''}>${editing ? 'Save updated letters' : c.price > 0 ? 'Checking your total…' : 'Publish this Paigaam'}</button>
+          <p class="hint"${editing ? ' hidden' : ''}>${c.price > 0 ? 'Secure payment via Razorpay. Your Paigaam publishes itself the moment payment lands.' : 'Free. The link stays live; only you can edit it before publishing.'}</p>
         </section>
 
         <div id="formError" class="error" role="alert" hidden></div>
@@ -225,7 +239,7 @@ ${opts.resumeDraft ? `<script src="/js/resume.js?v=1" defer></script>
 
 <section id="publishedResult" class="result paper" hidden aria-labelledby="resultTitle">
   <p class="eyebrow">It’s live</p>
-  <h1 id="resultTitle" tabindex="-1">Your Paigaam is ready.</h1>
+  <h1 id="resultTitle" tabindex="-1">${editing ? 'Your letters are saved.' : 'Your Paigaam is ready.'}</h1>
   <p>${escape(create.resultLine || 'Send them the link. It opens exactly as you previewed it.')}</p>
   <label for="publishedUrl">Your link</label>
   <input id="publishedUrl" readonly>
@@ -233,6 +247,7 @@ ${opts.resumeDraft ? `<script src="/js/resume.js?v=1" defer></script>
     <a id="openPublished" class="button primary" target="_blank" rel="noopener">Open it</a>
     <button type="button" id="copyLink" class="button secondary">Copy link</button>
     <a id="whatsapp" class="button secondary" target="_blank" rel="noopener">Send on WhatsApp</a>
+    ${c.publishedLetterFields ? '<a id="editPublishedLetters" class="button secondary">Edit letters</a>' : ''}
   </div>
   <figure class="qr"><img id="qrImage" alt="QR code for your Paigaam" width="220" height="220"><figcaption>Or let them scan it.</figcaption></figure>
   <p id="shareStatus" role="status" aria-live="polite"></p>

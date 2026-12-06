@@ -2,7 +2,8 @@
 
 const { esc } = require('../lib/layout');
 const { displayAd } = require('../lib/displayAds');
-const { bySlug, occasionForCategory } = require('../lib/occasions');
+const { bySlug } = require('../lib/occasions');
+const { templateSearchText } = require('./homeCards');
 const { storefrontPage, wave, categories, matchesCategory, card } = require('../lib/storefront');
 
 const GALLERY_CONTROLS = `
@@ -59,8 +60,7 @@ function gallery(templates, state = {}, opts = {}) {
     if (price === 'free' && amount !== 0) return false;
     if (price === 'under' && (amount <= 0 || amount >= 300)) return false;
     if (price === 'over' && amount < 300) return false;
-    const aliases = occasionForCategory(tpl.category)?.aliases || [];
-    const content = [tpl.name, tpl.category, tpl.description, ...(tpl.tags || []), ...aliases].join(' ').toLowerCase();
+    const content = templateSearchText(tpl).toLowerCase();
     return terms.every(term => content.includes(term));
   });
   if (sort === 'popular') list.sort((a, b) => (scores[b.slug] || 0) - (scores[a.slug] || 0) || (b.popularRank || 0) - (a.popularRank || 0));

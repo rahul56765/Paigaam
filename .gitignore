@@ -52,3 +52,8 @@ public/assets/bfday-demo/vaidehi-*.webp
 # Sita Kalyanam art and fictional demo photos restored from checksummed text assets
 public/sita-kalyanam/*.webp
 public/assets/bfday-demo/sita-kalyanam-*.webp
+
+# Christmas Snow Village models are generated with Blender and shipped from public/.
+blender/output/
+blender/__pycache__/
+public/vendor/christmas-village/

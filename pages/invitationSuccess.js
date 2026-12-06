@@ -5,7 +5,7 @@ const { storefrontPage, brandMark, icon } = require('../lib/storefront');
 
 const instagram = 'https://www.instagram.com/paigaam.cc/';
 
-function invitationSuccess(paigaam, url, { celebrate = false } = {}) {
+function invitationSuccess(paigaam, url, { celebrate = false, editLettersUrl = '' } = {}) {
   const name = esc(paigaam.template_name);
   const shareUrl = esc(url);
   const qr = `/invitation-ready/${esc(paigaam.slug)}/qr.svg`;
@@ -26,6 +26,7 @@ function invitationSuccess(paigaam, url, { celebrate = false } = {}) {
       <h2 class="stationery-lined"><span>Your Personal Invitation Link</span></h2>
       <div class="stationery-success__url"><input type="url" readonly value="${shareUrl}" aria-label="Your published invitation link"><button class="stationery-button" type="button" data-copy-link>Copy Link</button></div>
       <button class="stationery-button stationery-button--outline" type="button" data-share-link>Share Invitation</button>
+      ${editLettersUrl ? `<a class="stationery-button stationery-button--outline" href="${esc(editLettersUrl)}">Edit letters</a>` : ''}
       <span class="stationery-sr" role="status" aria-live="polite"></span>
     </section>
 
