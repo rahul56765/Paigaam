@@ -159,6 +159,17 @@ if (newRibbon) {
 db.exec(`CREATE INDEX IF NOT EXISTS idx_orders_rzp ON orders(razorpay_order_id);
 CREATE INDEX IF NOT EXISTS idx_paigaams_recovery ON paigaams(recovery_token);`);
 
+// One-time owner-authorized price change; subsequent admin edits still win.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS paigaam_data_migrations (id TEXT PRIMARY KEY);
+  BEGIN IMMEDIATE;
+  UPDATE templates SET price=49, updated_at=datetime('now')
+    WHERE slug='birthday-memory-book'
+      AND NOT EXISTS (SELECT 1 FROM paigaam_data_migrations WHERE id='memory-book-price-49-20261206');
+  INSERT OR IGNORE INTO paigaam_data_migrations(id) VALUES ('memory-book-price-49-20261206');
+  COMMIT;
+`);
+
 const uid = () => crypto.randomBytes(9).toString('base64url');
 const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 

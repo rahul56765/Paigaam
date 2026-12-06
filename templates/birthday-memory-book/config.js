@@ -2,7 +2,7 @@
 module.exports = {
   slug: 'birthday-memory-book', name: 'Birthday Memory Book', category: 'Birthday',
   description: 'An ivory birthday envelope opens into a ring-bound memory book, handwritten memories, a five-photo film strip and a final love letter.',
-  price: 99, currency: 'INR', initialStatus: 'published', thumbnail_url: '/birthday-memory-book/cover.svg',
+  price: 49, currency: 'INR', initialStatus: 'published', thumbnail_url: '/birthday-memory-book/cover.svg',
   version: 1, editable: true,
   fields: [
     {id:'envelopeTitle', label:'Envelope letter title', type:'text', required:false, maxLength:28, group:'message'},
