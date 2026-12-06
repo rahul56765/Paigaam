@@ -8,13 +8,20 @@
 const { esc } = require('../lib/layout');
 const { doveSVG } = require('../lib/logo');
 const { occasionForCategory } = require('../lib/occasions');
-const { priceInfo } = require('../templates/registry');
+const { getTemplateConfig, priceInfo } = require('../templates/registry');
 
 function motifSVG(motif, color) {
   if (motif === 'dove') return doveSVG(color, 'width="100%"');
   if (motif === 'flame') return `<svg viewBox="0 0 60 80" fill="none" style="width:100%"><path d="M30 8 C 38 24, 48 32, 48 50 A 18 18 0 0 1 12 50 C 12 32, 22 24, 30 8 Z" stroke="${color}" stroke-width="1.6" fill="none"/><path d="M30 34 C 34 42, 38 45, 38 54 A 8 8 0 0 1 22 54 C 22 45, 26 42, 30 34 Z" fill="${color}" opacity="0.35"/></svg>`;
   if (motif === 'ring') return `<svg viewBox="0 0 80 80" fill="none" style="width:100%"><circle cx="34" cy="44" r="20" stroke="${color}" stroke-width="1.6" fill="none"/><circle cx="48" cy="36" r="20" stroke="${color}" stroke-width="1.2" fill="none" opacity="0.45"/></svg>`;
   return '';
+}
+
+function templateSearchText(template) {
+  const occasion = occasionForCategory(template.category);
+  const tags = template.tags || getTemplateConfig(template.slug)?.tags || [];
+  return [template.name, template.category, template.description, tags.join(' '),
+    occasion ? occasion.aliases.join(' ') : ''].join(' ');
 }
 
 /**
@@ -31,9 +38,7 @@ function templateCard(t, opts = {}) {
   const previewHref = opts.previewHref || `/templates/${esc(t.slug)}`;
   const free = Number(t.price) === 0;
   const pinfo = priceInfo(t);
-  // Search haystack: name, category, description, tags + occasion aliases.
-  const occ = occasionForCategory(t.category);
-  const haystack = [t.name, t.category, t.description, (t.tags || []).join(' '), occ ? occ.aliases.join(' ') : ''].join(' ');
+  const haystack = templateSearchText(t);
   // Collection cards stay static: some embedded previews (notably Khaat)
   // resume Web Audio when their lazy iframe enters view, despite autoplay policy.
   // Saved imagery is used where present; otherwise the motif fallback is shown.
@@ -70,4 +75,4 @@ function templateCard(t, opts = {}) {
 </article>`;
 }
 
-module.exports = { templateCard, motifSVG };
+module.exports = { templateCard, templateSearchText, motifSVG };

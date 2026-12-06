@@ -1,6 +1,6 @@
 'use strict';
 const { page, esc } = require('../lib/layout');
-const { templateCard } = require('./homeCards');
+const { templateCard, templateSearchText } = require('./homeCards');
 const { OCCASIONS } = require('../lib/occasions');
 
 const PRICE_FILTERS = [
@@ -38,8 +38,7 @@ function gallery(templates, state = {}, opts = {}) {
   if (q) {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     list = list.filter(t => {
-      const occ = OCCASIONS.find(o => o.slugs.includes(String(t.category).toLowerCase()));
-      const hay = [t.name, t.category, t.description, (t.tags || []).join(' '), occ ? occ.aliases.join(' ') : ''].join(' ').toLowerCase();
+      const hay = templateSearchText(t).toLowerCase();
       return terms.every(term => hay.includes(term));
     });
   }

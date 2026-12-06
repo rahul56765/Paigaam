@@ -38,7 +38,7 @@
   var liveFrame = document.getElementById('liveFrame');
 
   var step = 0;
-  var draftId = null;
+  var draftId = spec.editPublished ? spec.editPublished.id : null;
   var previewUrl = null;
 
   window.wizardAdoptDraft = function (id, purl) { draftId = id; if (purl) previewUrl = purl; };
@@ -148,7 +148,8 @@
         try {
           if (!image.naturalWidth || !image.naturalHeight) throw { code: 'invalid_image' };
           var canvas = document.createElement('canvas');
-          var scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+          var policy = spec.imagePolicy;
+          var scale = Math.min(1, (policy ? policy.maxEdge : 1600) / Math.max(image.naturalWidth, image.naturalHeight));
           canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
           canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
           var ctx = canvas.getContext('2d');
@@ -158,14 +159,28 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
           }
           ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          var maxBytes = policy ? policy.maxBytes : 2 * 1024 * 1024;
+          function encode(quality) {
+            canvas.toBlob(function (blob) {
+              if (!blob || blob.size <= maxBytes || !policy) return done(blob);
+              if (quality > 0.56) return encode(quality - 0.13);
+              if (Math.min(canvas.width, canvas.height) < 62) return done(blob);
+              canvas.width = Math.round(canvas.width * 0.82);
+              canvas.height = Math.round(canvas.height * 0.82);
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+              encode(0.82);
+            }, 'image/jpeg', quality);
+          }
           var done = function (blob) {
             canvas.width = canvas.height = 1;
             if (!blob) return reject({ code: 'invalid_image' });
-            if (blob.size > 2 * 1024 * 1024) return reject({ code: 'too_large' });
+            if (blob.size > maxBytes) return reject({ code: 'too_large' });
             resolve(blob);
           };
           if (preserveTransparency) canvas.toBlob(done, 'image/png');
-          else canvas.toBlob(done, 'image/jpeg', 0.82);
+          else encode(0.82);
         } catch (err) { reject(err && err.code ? err : { code: 'invalid_image' }); }
       };
       image.onerror = function () { reject({ code: 'invalid_image' }); };
@@ -541,6 +556,14 @@
       var update = function () { var n = input.value.length; note.textContent = n > f.maxLength * 0.75 ? n + ' / ' + f.maxLength : ''; };
       input.addEventListener('input', update); update();
     }
+    if (f.type === 'boolean') {
+      controls[f.id] = {
+        get: function () { return input.checked; },
+        set: function (v) { input.checked = v === true; },
+        focus: function () { input.focus(); },
+      };
+      return;
+    }
     controls[f.id] = {
       get: function () { return f.type === 'select' ? input.value : input.value.trim(); },
       set: function (v) { input.value = String(v == null ? '' : v); if (f.slider && rangeValue) rangeValue.textContent = input.value + (f.unit || ''); },
@@ -551,6 +574,10 @@
   // Opt-in family frame editor. Other image slots and template flows are unchanged.
   if (SLUG === 'patra-vivah' && window.PaigaamFamilyEditor) {
     window.PaigaamFamilyEditor(form, controls);
+  }
+
+  if (spec.editPublished) {
+    FIELDS.forEach(function (f) { if (controls[f.id]) controls[f.id].set(spec.editPublished.data[f.id]); });
   }
 
   function collect() {
@@ -571,7 +598,7 @@
       if (!f || !c) continue;
       if (f.editor === 'nested-itinerary') { var nestedProblem = c.problem(); if (nestedProblem) return nestedProblem; continue; }
       if (f.type !== 'list') {
-        if (f.required && !c.get()) return { message: f.label + ' — this one is needed.', focus: c.focus };
+        if (f.required && f.type !== 'boolean' && !c.get()) return { message: f.label + ' — this one is needed.', focus: c.focus };
         if (f.type === 'url' && c.get() && !/^https?:\/\/\S+$/i.test(c.get())) return { message: f.label + ' — that link should start with https://', focus: c.focus };
         continue;
       }
@@ -601,7 +628,7 @@
   }
 
   function validateAll() {
-    for (var i = 1; i < LAST_STEP; i++) {
+    for (var i = 0; i < LAST_STEP; i++) {
       var problem = problemIn(i);
       if (problem) { show(i); setError(problem.message); if (problem.focus) problem.focus(); return false; }
     }
@@ -644,6 +671,7 @@
   /* -------------------------------------------------------------- review */
 
   function shown(f, v) {
+    if (f.type === 'boolean') return v ? 'On' : 'Off';
     if (f.type === 'select') {
       var key = v || f.default || '';
       for (var i = 0; i < f.options.length; i++) if (f.options[i].value === key) return f.options[i].label;
@@ -718,7 +746,13 @@
   function saveDraft() {
     var run = saveChain.then(function () {
       say('Saving…');
-      return request('/api/' + SLUG + '/draft', { id: draftId, customer_data: collect() }).then(function (body) {
+      var data = collect();
+      if (spec.editPublished) {
+        Object.keys(data).forEach(function (id) {
+          if (data[id] === spec.editPublished.data[id]) delete data[id];
+        });
+      }
+      return request('/api/' + SLUG + '/draft', { id: draftId, customer_data: data, editPublished: spec.editPublished ? true : undefined }).then(function (body) {
         draftId = body.id;
         previewUrl = body.previewUrl;
         say('Saved.');
@@ -741,12 +775,20 @@
     liveBusy = true;
     fetch('/' + SLUG + '/preview-frame', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ customer_data: collect() }), credentials: 'same-origin',
+      body: JSON.stringify({ customer_data: spec.editPublished ? Object.assign({}, spec.editPublished.data, collect()) : collect() }), credentials: 'same-origin',
     }).then(function (response) {
       if (!response.ok) return null;          // rate-limited or offline: keep the last good frame
       return response.text();
     }).then(function (markup) {
-      if (markup) liveFrame.srcdoc = markup;
+      if (!markup) return;
+      if (spec.imagePolicy && liveFrame.contentWindow) {
+        var win = liveFrame.contentWindow;
+        var previousScroll = win.scrollY;
+        if (previousScroll > 0) liveFrame.addEventListener('load', function () {
+          liveFrame.contentWindow.scrollTo({ top: previousScroll, behavior: 'instant' });
+        }, { once: true });
+      }
+      liveFrame.srcdoc = markup;
     }).catch(function () { /* keep the last good frame */ })
       .then(function () {
         liveBusy = false;
@@ -768,7 +810,7 @@
       previewBtn.disabled = true;
       saveDraft().then(function () {
         if (previewState) previewState.textContent = 'Saved. It’s ready to send.';
-        if (publishBtn) publishBtn.disabled = false;
+        if (publishBtn && !(Number(spec.price) > 0)) publishBtn.disabled = false;
         openPreview();
       }).catch(function () { /* message already shown */ })
         .then(function () { previewBtn.disabled = false; });
@@ -788,17 +830,19 @@
 
   var closeBtn = el('closePreview');
   if (closeBtn && dialog) {
-    closeBtn.addEventListener('click', function () { dialog.close(); if (frameHost) frameHost.textContent = ''; });
+    closeBtn.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('close', function () { if (frameHost) frameHost.textContent = ''; });
   }
   var fullscreenBtn = el('fullscreen');
   if (fullscreenBtn) fullscreenBtn.addEventListener('click', function () { if (previewUrl) window.open(previewUrl, '_blank', 'noopener'); });
 
   if (publishBtn) {
     publishBtn.addEventListener('click', function () {
+      clearTimeout(autoTimer);
       publishBtn.disabled = true;
-      say('Publishing…');
+      say(spec.editPublished ? 'Saving letters…' : 'Publishing…');
       saveDraft() // one tap: the latest typing goes with it
-        .then(function () { return request('/api/' + SLUG + '/publish', { id: draftId }); })
+        .then(function (saved) { return spec.editPublished ? saved : request('/api/' + SLUG + '/publish', { id: draftId }); })
         .then(function (body) {
           // Paid template → the server hands us off to the Razorpay checkout.
           if (body && body.razorpay) { return window.PaigaamPay.open({ order: body, inlineCoupon: true }).then(function (pay) { showResult(pay.url); }); }
@@ -813,6 +857,7 @@
   }
 
   function showResult(url) {
+    clearTimeout(autoTimer);
     if (typeof arguments[0] !== 'string' || !/^(https?:\/\/|\/)/.test(arguments[0])) { console.error('bad publish result'); return; } // GUARD
     var wizard = el('wizard');
     var result = el('publishedResult');
@@ -823,6 +868,8 @@
     if (input) input.value = url;
     var open = el('openPublished');
     if (open) open.href = url;
+    var edit = el('editPublishedLetters');
+    if (edit && draftId) edit.href = '/create/' + SLUG + '?edit=' + encodeURIComponent(draftId);
     var wa = el('whatsapp');
     if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent('I made you something. ' + url);
     var qr = el('qrImage');
@@ -856,7 +903,7 @@
   form.addEventListener('input', function () {
     clearTimeout(autoTimer);
     autoTimer = setTimeout(function () {
-      if (typeof saveDraft === 'function' && draftId) { saveDraft().catch(function () {}); }
+      if (!spec.editPublished && draftId) { saveDraft().catch(function () {}); }
     }, 4000);
   });
 })();
