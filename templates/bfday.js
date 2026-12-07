@@ -44,4 +44,5 @@ module.exports = [
   'love-letter',
   'anniversary-blue',
   'diwali-deep',
+  'special-occasion-scrapbook',
 ];

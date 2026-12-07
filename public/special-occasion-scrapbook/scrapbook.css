@@ -1,0 +1,97 @@
+.scrapbook-page{margin:0;min-height:100vh;background:var(--scrapbook-bg);color:#fff3d5;font-family:'Patrick Hand',cursive;overflow-x:hidden}
+.scrapbook-page *{box-sizing:border-box}
+.scrapbook-page [hidden]{display:none!important}
+.scrapbook-page button,.scrapbook-page a{touch-action:manipulation}
+.scrapbook-page button{font:inherit;cursor:pointer}
+.scrapbook-page button:focus-visible,.scrapbook-page a:focus-visible{outline:3px solid #eab65c;outline-offset:4px}
+.scrapbook-page .scrapbook-main{max-width:1050px;margin:auto;padding:24px clamp(12px,4vw,42px) 16px}
+.scrapbook-page .scrapbook-top,.scrapbook-page .scrapbook-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;letter-spacing:.12em}
+.scrapbook-page .scrapbook-top{margin-bottom:18px}
+.scrapbook-page .scrapbook-stage{position:relative}
+.scrapbook-page .scrapbook-screen{position:relative;isolation:isolate;min-height:570px;padding:clamp(22px,5vw,60px);text-align:center;overflow:hidden;border:1px solid #ffffff30;box-shadow:0 18px 40px #21000970;background:radial-gradient(ellipse at 50% 0%,#ffffff0b,transparent 65%),var(--scrapbook-bg);animation:scrapbook-enter .55s ease both}
+.scrapbook-page .scrapbook-screen:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0 3px,#fff1 4px 5px)}
+.scrapbook-page .scrapbook-gingham{position:absolute;z-index:-1;inset:0;border-left:44px solid transparent;border-right:44px solid transparent;background:repeating-linear-gradient(90deg,transparent 0 16px,#a92c39a0 16px 32px),repeating-linear-gradient(0deg,#fff4dc 0 16px,#aa434c 16px 32px);clip-path:polygon(0 0,13% 0,10% 23%,12% 48%,8% 72%,14% 100%,0 100%,0 0,100% 0,100% 100%,87% 100%,91% 70%,88% 45%,92% 20%,87% 0)}
+.scrapbook-page h1{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(32px,5.4vw,61px);line-height:1.12;margin:12px 0}
+.scrapbook-page .scrapbook-kicker{font-size:13px;letter-spacing:.19em;text-transform:uppercase}
+.scrapbook-page .scrapbook-question{font-size:27px;margin:4px}
+.scrapbook-page .scrapbook-envelope{width:min(270px,70vw);height:170px;margin:45px auto 28px;position:relative;perspective:650px;background:#e3d9c0;border-radius:4px;box-shadow:0 12px 24px #26060a80}
+.scrapbook-page .scrapbook-envelope-front{position:absolute;inset:0;background:linear-gradient(32deg,#f1e8d8 49%,#bfae99 50%,transparent 51%),linear-gradient(-32deg,#faf4e4 49%,#c5b6a0 50%,#e5d7c5 51%);clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%);z-index:3}
+.scrapbook-page .scrapbook-flap{position:absolute;inset:0;background:#fff7e6;clip-path:polygon(0 0,100% 0,50% 67%);transform-origin:top;transition:transform .55s;z-index:4;filter:drop-shadow(0 2px 2px #8c7960)}
+.scrapbook-page .scrapbook-insert{position:absolute;inset:12px 15px 8px;background:#fff4c9;color:#7a2027;display:grid;place-items:center;font:700 28px Caveat,cursive;transition:transform .65s .35s;z-index:2}
+.scrapbook-page .scrapbook-seal{position:absolute;left:50%;top:47%;transform:translateX(-50%);z-index:5;background:#a82335;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;box-shadow:0 3px 4px #5b182a88;transition:opacity .2s}
+.scrapbook-page .scrapbook-opening .scrapbook-flap{transform:rotateX(180deg);z-index:1}
+.scrapbook-page .scrapbook-opening .scrapbook-insert{transform:translateY(-100px)}
+.scrapbook-page .scrapbook-opening .scrapbook-seal{opacity:0}
+.scrapbook-page .scrapbook-actions{display:flex;gap:16px;justify-content:center;align-items:center;margin:18px 0}
+.scrapbook-page .scrapbook-actions button,.scrapbook-page .scrapbook-nav button,.scrapbook-page .scrapbook-player button{background:#fff0be;color:#531923;border:0;border-radius:3px;padding:10px 24px;min-height:44px;box-shadow:3px 4px #23050d50;transition:transform .2s}
+.scrapbook-page .scrapbook-actions button:hover,.scrapbook-page .scrapbook-nav button:hover{transform:translateY(-3px)}
+.scrapbook-page button:disabled{opacity:.45;cursor:default;transform:none!important}
+.scrapbook-page [data-no]:disabled{text-decoration:line-through;text-decoration-color:#b72b3a;text-decoration-thickness:3px}
+.scrapbook-page .scrapbook-sad{font-size:21px;margin:12px 0}
+.scrapbook-page .scrapbook-sticker{position:absolute;font-size:clamp(36px,7vw,75px);z-index:5;pointer-events:none;filter:drop-shadow(2px 3px 0 #fff1c9) drop-shadow(0 5px 5px #1b03064f);animation:scrapbook-float 4s ease-in-out infinite}
+.scrapbook-page .scrapbook-topright{top:18px;right:22px;transform:rotate(12deg)}
+.scrapbook-page .scrapbook-bottomleft{bottom:15px;left:18px;transform:rotate(-15deg)}
+.scrapbook-page .scrapbook-bottomright{bottom:12px;right:18px;transform:rotate(16deg)}
+.scrapbook-page .scrapbook-bubbles i{position:absolute;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 28% 25%,#fff7,transparent 35%),radial-gradient(circle at 65% 75%,#9bc8ff55,transparent 50%);border:1px solid #fff3;z-index:-1;animation:scrapbook-float 6s infinite}
+.scrapbook-page .scrapbook-bubbles i:nth-child(1){left:12%;top:12%}.scrapbook-page .scrapbook-bubbles i:nth-child(2){right:13%;top:35%;width:75px;height:75px;animation-delay:-2s}.scrapbook-page .scrapbook-bubbles i:nth-child(3){left:18%;bottom:8%;width:48px;height:48px;animation-delay:-4s}
+.scrapbook-page .scrapbook-letter-layout{display:flex;align-items:center;justify-content:center;gap:18px}
+.scrapbook-page .scrapbook-film{width:145px;flex-shrink:0;padding:12px 15px;background:#201b1a;border-left:7px dotted #fff0c9;border-right:7px dotted #fff0c9;display:grid;gap:8px;transform:rotate(-6deg)}
+.scrapbook-page .scrapbook-film img,.scrapbook-page .scrapbook-film .scrapbook-placeholder{width:100%;aspect-ratio:1;object-fit:cover}
+.scrapbook-page .scrapbook-paper{position:relative;background:#fff0c6;color:#5b2326;padding:clamp(24px,5vw,46px);max-width:650px;width:100%;text-align:left;box-shadow:9px 13px #34050d55;transform:rotate(1deg);background-image:repeating-linear-gradient(0deg,transparent 0 30px,#b98d4820 30px 31px)}
+.scrapbook-page .scrapbook-paper h1{font-size:clamp(28px,5vw,48px)}
+.scrapbook-page .scrapbook-pin{position:absolute;top:-8px;left:50%;height:22px;width:22px;background:#a22a2c;border-radius:50%;box-shadow:2px 4px 4px #56292a55}
+.scrapbook-page .scrapbook-letter-copy{font-family:Caveat,cursive;font-size:clamp(23px,3vw,30px);line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;min-height:110px}
+.scrapbook-page.scrapbook-font-script .scrapbook-letter-copy{font-family:'Playfair Display',serif;font-style:italic;font-size:21px}
+.scrapbook-page.scrapbook-font-classic .scrapbook-letter-copy{font-family:Georgia,serif;font-size:20px}
+.scrapbook-page .scrapbook-sign{font:600 27px Caveat,cursive}
+.scrapbook-page .scrapbook-link,.scrapbook-page .scrapbook-skip{border:0;background:none;color:inherit;text-decoration:underline;font-size:20px;padding:10px}
+.scrapbook-page .scrapbook-banner{display:inline-block;background:var(--scrapbook-accent);color:#fff1c7;padding:12px 40px;transform:rotate(-2deg);box-shadow:3px 5px #2a080d50}
+.scrapbook-page .scrapbook-banner h1{margin:0}
+.scrapbook-page .scrapbook-spread{display:grid;grid-template-columns:1fr 1fr;margin:25px auto;max-width:800px;perspective:1000px;background:#fff0bd;box-shadow:0 12px 22px #20030c70;animation:scrapbook-flip .55s both}
+.scrapbook-page .scrapbook-bookleaf{position:relative;min-height:280px;padding:24px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:center;color:#5a2529;background:linear-gradient(90deg,#fff3cf,#ffe9b5)}
+.scrapbook-page .scrapbook-bookleaf:first-child{border-right:1px solid #b59557;box-shadow:inset -15px 0 20px -16px #6c4329}
+.scrapbook-page .scrapbook-bookleaf:last-child{box-shadow:inset 15px 0 20px -16px #6c4329}
+.scrapbook-page .scrapbook-polaroid{position:relative;background:#fffdf3;border:0;color:#4e2923;padding:7px 7px 13px;box-shadow:2px 5px 9px #4d2b2347;transform:rotate(var(--scrapbook-tilt));transition:transform .2s;min-width:0;overflow-wrap:anywhere}
+.scrapbook-page .scrapbook-polaroid:before{content:'';position:absolute;top:-7px;left:28%;width:44%;height:15px;background:repeating-linear-gradient(45deg,#b33c4788 0 5px,#fff4ccaa 5px 10px);transform:rotate(-5deg)}
+.scrapbook-page .scrapbook-polaroid:hover{transform:rotate(0) scale(1.07);z-index:2}
+.scrapbook-page .scrapbook-polaroid img,.scrapbook-page .scrapbook-polaroid .scrapbook-placeholder{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.scrapbook-page .scrapbook-polaroid span{font-family:Caveat,cursive;font-size:18px;line-height:1.1}
+.scrapbook-page .scrapbook-placeholder{background:linear-gradient(145deg,#eab3a8,#f9dfb5);display:grid!important;place-items:center;color:#972e3b;font-size:40px!important}
+.scrapbook-page .scrapbook-booksticker{right:10px;bottom:10px;font-size:35px}
+.scrapbook-page .scrapbook-music h1 small{display:block;font:400 26px 'Patrick Hand',cursive}
+.scrapbook-page .scrapbook-music-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:28px;margin:32px auto;max-width:750px}
+.scrapbook-page .scrapbook-playlist{display:grid;gap:10px;max-height:350px;overflow:auto}
+.scrapbook-page .scrapbook-song{display:flex;align-items:center;text-align:left;gap:10px;padding:10px;background:#ffffff15;color:#fff1cc;border:1px solid #ffffff30;border-radius:5px;width:100%;min-width:0}
+.scrapbook-page .scrapbook-song[aria-pressed=true]{background:var(--scrapbook-accent)}
+.scrapbook-page .scrapbook-song img,.scrapbook-page .scrapbook-cover{width:46px;height:46px;object-fit:cover;background:#eddfbb;color:#792b34;display:grid;place-items:center;flex:none}
+.scrapbook-page .scrapbook-song b,.scrapbook-page .scrapbook-song small{display:block;overflow-wrap:anywhere}
+.scrapbook-page .scrapbook-play{margin-left:auto}
+.scrapbook-page .scrapbook-record-wrap{position:relative;min-width:0}
+.scrapbook-page .scrapbook-record{width:min(100%,260px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#101014 0 3px,#28272c 4px 5px);box-shadow:0 10px 20px #16050877;position:relative;z-index:2;margin:auto;animation:scrapbook-spin 5s linear infinite paused}
+.scrapbook-page .scrapbook-record:after{content:'';position:absolute;inset:37%;border-radius:50%;background:var(--scrapbook-accent);border:1px solid #f9c49b}
+.scrapbook-page .scrapbook-record i{position:absolute;z-index:3;left:49%;top:49%;width:2%;height:2%;background:#fff0bf;border-radius:50%}
+.scrapbook-page.scrapbook-playing .scrapbook-record{animation-play-state:running}
+.scrapbook-page .scrapbook-sleeve{position:absolute;inset:15% 0 0 25%;background:#fff0be;color:#a5323f;display:grid;place-items:center;font-size:42px;transform:rotate(8deg)}
+.scrapbook-page .scrapbook-player{padding:16px;margin-top:16px;background:#270a13aa;border:1px solid #fff4;border-radius:8px}
+.scrapbook-page .scrapbook-player-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.scrapbook-page .scrapbook-player iframe{width:100%;border:0;max-width:480px;display:block;margin:auto}
+.scrapbook-page .scrapbook-player audio{width:100%}
+.scrapbook-page .scrapbook-keep{display:block;margin-top:10px}
+.scrapbook-page .scrapbook-player-note{margin:8px 0 0;overflow-wrap:anywhere}
+.scrapbook-page .scrapbook-gifts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.scrapbook-page .scrapbook-gift{color:#fff3d5;padding:10px;border:1px dashed #fff5;text-decoration:none}
+.scrapbook-page .scrapbook-nav{margin-top:16px}
+.scrapbook-page .scrapbook-footer{text-align:center;font-size:14px;margin:20px 0 5px}
+.scrapbook-page .scrapbook-footer a{color:inherit}
+.scrapbook-page .scrapbook-lightbox{max-width:min(90vw,720px);max-height:90vh;background:#fff4d1;border:0;color:#542128;padding:18px;text-align:center}
+.scrapbook-page .scrapbook-lightbox::backdrop{background:#150409dd}
+.scrapbook-page .scrapbook-lightbox img{display:block;max-width:100%;max-height:70vh;object-fit:contain;margin:auto}
+.scrapbook-page .scrapbook-lightbox button{display:block;margin-left:auto;border:0;background:none;font-size:30px}
+.scrapbook-page .scrapbook-heart{position:fixed;pointer-events:none;color:#f4adba;z-index:10000;animation:scrapbook-heart 1.3s ease-out forwards}
+@keyframes scrapbook-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scrapbook-float{50%{translate:0 -9px}}
+@keyframes scrapbook-spin{to{transform:rotate(360deg)}}
+@keyframes scrapbook-flip{from{opacity:.3;transform:rotateY(-18deg)}to{opacity:1;transform:rotateY(0)}}
+@keyframes scrapbook-heart{to{transform:translate(var(--scrapbook-x,0px),-120px) rotate(40deg);opacity:0}}
+@media(max-width:600px){.scrapbook-page .scrapbook-screen{min-height:500px;padding:45px 20px 24px}.scrapbook-page .scrapbook-letter-layout{flex-direction:column-reverse}.scrapbook-page .scrapbook-film{display:flex;width:180px;transform:rotate(-3deg);padding:6px;gap:6px}.scrapbook-page .scrapbook-film img,.scrapbook-page .scrapbook-film .scrapbook-placeholder{width:calc(50% - 3px)}.scrapbook-page .scrapbook-bookleaf{padding:16px 8px;gap:12px;grid-template-columns:1fr;min-height:240px}.scrapbook-page .scrapbook-polaroid span{font-size:16px}.scrapbook-page .scrapbook-music-layout{grid-template-columns:1fr}.scrapbook-page .scrapbook-record-wrap{grid-row:1}.scrapbook-page .scrapbook-record{width:180px}.scrapbook-page .scrapbook-topright{top:8px;right:8px}.scrapbook-page .scrapbook-bottomleft{left:8px;bottom:8px}}
+@media(prefers-reduced-motion:reduce){.scrapbook-page *{animation-duration:.01ms!important;transition-duration:.01ms!important}.scrapbook-page .scrapbook-record{animation:none!important}}
