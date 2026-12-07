@@ -1,7 +1,11 @@
-# Special Occasion Scrapbook
-Native bfday family template. One registry entry only. Uses the existing generated editor, owner-checked drafts, media uploads, Razorpay checkout, publishing, recovery and QR; no separate persistence or payment path.
-- Photo list: 0–24 photographs with captions; playlist: 0–12 YouTube or Spotify track links and optional cover art. One uploaded audio via the engine's musicUpload field (15 MiB).
-- No autoplay without a recipient gesture. Spotify and YouTube playback depends on provider permissions and sign-in; original-track fallback is available.
-- Theme and font settings are whitelisted; all CSS selectors and keyframes are scrapbook-prefixed. Demo photos reuse the engine's approved sample assets.
+# Special Occasion Scrapbook — review only
+
+Native bfday family template, Anniversary category, INR 99 seed price. Only one existing file is changed: the registration in templates/bfday.js. Uses the generated editor, owner-checked drafts, media uploads, paid checkout, publishing, recovery and QR. No separate database, payment or publishing path. Admin-set price takes precedence over the seed price.
+
+- Photos: 0–24 with captions; playlist: 0–12 YouTube, Spotify track or direct HTTPS MP3/M4A/OGG/WAV links, optional cover art, numeric ordering (lowest first). One uploaded audio file via the native top-level musicUpload field (15 MiB), placed first. The field engine prohibits nested audio uploads; arbitrary numbers of uploaded songs would require shared-engine changes and are not implemented.
+- No autoplay before a recipient gesture. Vinyl follows playback events. Spotify/YouTube provider permissions, sign-in, regional limits and autoplay policy may require an additional tap; external original-track links are provided. No provider content is downloaded.
+- Preset/custom hexadecimal colors, font choices and occasion selection including custom greeting. Colors are validated; CSS and keyframes are scrapbook-prefixed. Original SVG cut-paper stickers replace decorative emoji. Demo photos reuse the existing demo assets. The reference collage is not used as a background.
 - Review locally with Node >=22.5: npm ci; DATA_DIR=$(mktemp -d) PORT=3000 BASE_URL=http://localhost:3000 npm start. Open /special-occasion-scrapbook/demo and /create/special-occasion-scrapbook. Do not use production payment keys or data.
-- Run node --test tests/bfday-special-occasion-scrapbook.test.js tests/bfday-engine.test.js; then npm test. Test payment/publishing in an isolated test environment before production.
+- Tests: node --test tests/bfday-special-occasion-scrapbook.test.js tests/bfday-engine.test.js; then npm test.
+- Source-level smoke checks ran on fetched modules in a restricted JS isolate with a small URL shim: strict demo, registry, wizard fields, provider parsing, owned upload references, custom occasion/color, safe JSON, four scenes, empty album, null input, client syntax. These are not a substitute for Node, browser, or server tests.
+- Before release: run the real Node tests; exercise 360/390/768/1440px layouts, touch navigation, reduced motion, long letters, album pagination/lightbox, missing photos, actual audio start/pause/stop, provider playback and fallback, save/reopen draft, verified test-mode payment and post-payment URL/QR, admin availability and price. Check existing templates and full suite. No deployment is authorized by this branch.
