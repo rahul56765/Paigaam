@@ -31,3 +31,5 @@ test('every field belongs to one step and client script parses',()=>{
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
  new vm.Script(fs.readFileSync(path.join(__dirname,'../public/special-occasion-scrapbook/scrapbook.js'),'utf8'));
 });
+
+test('V5 demo has three playable original tracks and hearts on all four scenes',()=>{const d=schema.validate(config.demo);assert.equal(d.songs.length,3);assert.deepEqual(d.songs.map(s=>schema.provider(s.link).kind),['demo','demo','demo']);const html=render({customer_data:config.demo},{isPreview:true});assert.equal((html.match(/data-track="/g)||[]).length,3);assert.equal((html.match(/scrapbook-mini-hearts scrapbook-hearts-/g)||[]).length,32);assert.match(html,/scrapbook\.js\?v=5/);});

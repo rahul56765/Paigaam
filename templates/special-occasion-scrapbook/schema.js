@@ -5,6 +5,7 @@ function provider(value){
  try {
   const u=new URL(value);
   if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+  if(u.hostname==='paigaam.cc'&&u.pathname==='/special-occasion-scrapbook/demo'&&/^#melody-[123]$/.test(u.hash)&&!u.search)return {kind:'demo',id:Number(u.hash.slice(-1))-1};
   let id='';
   if(['www.youtube.com','youtube.com','m.youtube.com','music.youtube.com','www.youtube-nocookie.com'].includes(u.hostname)){
    id=u.pathname==='/watch'?u.searchParams.get('v'):((u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)\/?$/)||[])[1]);

@@ -240,3 +240,25 @@
 .scrapbook-page .scrapbook-screen{padding:10px 20px}.scrapbook-page .scrapbook-envelope{width:150px;margin:13px auto 9px}.scrapbook-page .scrapbook-intro h1{font-size:25px}.scrapbook-page .scrapbook-rejected .scrapbook-envelope{width:110px;margin:5px auto 10px}.scrapbook-page .scrapbook-rejected .scrapbook-sad svg{width:55px}.scrapbook-page .scrapbook-rejected .scrapbook-sad{gap:5px;margin-bottom:4px}.scrapbook-page .scrapbook-book{max-width:680px}.scrapbook-page .scrapbook-bookleaf{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;padding:12px 9px;gap:9px}.scrapbook-page .scrapbook-polaroid:first-child,.scrapbook-page .scrapbook-polaroid:not(:first-child){grid-column:auto;grid-row:auto;width:100%;max-width:none}.scrapbook-page .scrapbook-polaroid:first-child img{aspect-ratio:1.4}.scrapbook-page .scrapbook-paper{padding:13px 20px}.scrapbook-page .scrapbook-paper h1{font-size:29px}.scrapbook-page .scrapbook-letter-copy{font-size:17px}.scrapbook-page .scrapbook-record{max-width:155px}
 }
 @media(prefers-reduced-motion:reduce){.scrapbook-page .scrapbook-mini-hearts i{animation:none;opacity:.6}.scrapbook-page .scrapbook-turn-sheet{transition:none}}
+
+/* V5: livelier tiny heart groups on every scene, behind interactive content. */
+.scrapbook-page .scrapbook-mini-hearts{width:46px;height:40px;opacity:.94;color:#f5b1b3}
+.scrapbook-page .scrapbook-mini-hearts i{animation:scrapbook-mini-pump 2.05s ease-in-out infinite;filter:drop-shadow(0 0 3px #ffb8b1)}
+.scrapbook-page .scrapbook-mini-hearts i:nth-child(1){font-size:8px;left:1px;top:19px;animation-delay:-.45s}
+.scrapbook-page .scrapbook-mini-hearts i:nth-child(2){font-size:11px;left:15px;top:3px;animation-delay:-.1s}
+.scrapbook-page .scrapbook-mini-hearts i:nth-child(3){font-size:7px;left:33px;top:17px;animation-delay:-.8s}
+.scrapbook-page .scrapbook-mini-hearts i:nth-child(4){font-size:6px;left:18px;top:29px;animation-delay:-1.25s}
+.scrapbook-page .scrapbook-hearts-mid-left{left:2.7%;right:auto;top:40%;bottom:auto;transform:rotate(-10deg) scale(.8)}
+.scrapbook-page .scrapbook-hearts-mid-right{right:2.7%;top:61%;bottom:auto;transform:rotate(9deg) scale(.82)}
+.scrapbook-page .scrapbook-hearts-upper-mid{left:37%;right:auto;top:3%;bottom:auto;transform:rotate(8deg) scale(.7)}
+.scrapbook-page .scrapbook-hearts-lower-mid{right:35%;bottom:2.8%;transform:rotate(-12deg) scale(.75)}
+.scrapbook-page .scrapbook-intro .scrapbook-hearts-mid-left{left:13%}
+.scrapbook-page .scrapbook-intro .scrapbook-hearts-mid-right{right:13%}
+.scrapbook-page .scrapbook-intro .scrapbook-hearts-top-left{left:16%}
+.scrapbook-page .scrapbook-intro .scrapbook-hearts-top-right{right:16%}
+.scrapbook-page .scrapbook-intro .scrapbook-hearts-bottom-left{left:15%}
+.scrapbook-page .scrapbook-intro .scrapbook-hearts-bottom-right{right:15%}
+@keyframes scrapbook-mini-pump{0%,36%,100%{transform:scale(.85);opacity:.56}12%{transform:scale(1.36);opacity:1;filter:drop-shadow(0 0 5px #ffd7c8)}22%{transform:scale(.93);opacity:.78}29%{transform:scale(1.18);opacity:1;filter:drop-shadow(0 0 4px #ffd7c8)}}
+.scrapbook-page .scrapbook-album .scrapbook-actions{position:relative;z-index:10;touch-action:manipulation}
+.scrapbook-page .scrapbook-turn-base,.scrapbook-page .scrapbook-turn-shadow,.scrapbook-page .scrapbook-turn-sheet,.scrapbook-page .scrapbook-turn-sheet *{pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){.scrapbook-page .scrapbook-mini-hearts i{animation:none;opacity:.65;transform:none}}
