@@ -36,3 +36,16 @@
 .envelope .letter-peek{visibility:hidden}.envelope.open .letter-peek{visibility:visible;transition:transform 1.5s cubic-bezier(.45,0,.25,1) .72s,visibility 0s .55s}.envelope.revealed .letter-peek{transition:transform 1.5s cubic-bezier(.45,0,.25,1) .72s,box-shadow .5s ease}
 .envelope:not(.open) .letter-peek,.envelope:not(.open) .envelope-flap{transition:none}
 body:has(.music-dock.popup) .music-toast{bottom:270px}
+
+/* Love Letter: straight stationery edges on scenes 03 and 04.
+   Keep the envelope reveal, recipient copy, and lower letter fold intact. */
+.envelope-scene .letter-peek{border-radius:2px}
+.heart-scene .heart-lobe{display:none}
+.heart-scene .heart-paper{margin-top:12px;border-radius:0}
+.heart-scene .heart-paper:before{top:0}
+.heart-scene .heart-copy{padding-top:32px}
+.heart-scene .heart-copy h2{margin-top:0}
+@media(max-width:700px){
+  .heart-scene .heart-paper{margin-top:8px}
+  .heart-scene .heart-copy{padding-top:24px}
+}
