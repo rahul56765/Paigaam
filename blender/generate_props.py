@@ -28,42 +28,53 @@ def sled(x=0,y=0,z=0):
 def sign():
     x,z=LAYOUT['sign']
     root=group('Sign_Welcome',(x,0,z))
-    wood=mat('SignMat','784e55')
-    gold=mat('Sign edging','e3ac78')
+    wood=mat('SignMat','82432e')
+    gold=mat('Sign edging','fabe69')
     snow=mat('Roof frosting','f3f7fd')
     for s in (-1,1):
-        box('Post',(s*1.29,.84,0),(.17,1.75,.18),wood,root,.026)
-        ball('Post snow',(s*1.29,1.74,0),(.129,.058,.131),snow,root,8,4)
-    box('Framed sign',(0,1.43,0),(3.09,1.10,.19),gold,root,.084)
-    box('Sign board',(0,1.43,.105),(2.91,.94,.07),wood,root,.048)
-    box('Snow cap',(0,1.988,0),(3.10,.13,.27),snow,root,.06)
+        box('Post',(s*1.29,1.23,0),(.17,2.55,.18),wood,root,.026)
+        ball('Post snow',(s*1.29,2.49,0),(.129,.058,.131),snow,root,8,4)
+    box('Framed sign',(0,2.01,0),(3.26,1.18,.19),gold,root,.084)
+    box('Sign board',(0,2.01,.105),(3.1,1.02,.07),wood,root,.048)
+    for side in (-1,1):
+        ball('Snow foot',(1.27*side,.06,0),(.52,.24,.47),snow,root,8,5)
+        for j in range(3):
+            ball('Red berries',(1.27*side+j*.088-.09,2.71+(j%2)*.1,.09),(.078,.082,.07),mat('Red berries','cc3052'),root,8,5)
+        for j in range(2):
+            leaf = ball('Holly',(1.27*side+.16*(-1)**j,2.74,.06),(.18,.067,.05),mat('Holly','2e8254'),root,7,4)
+            leaf.rotation_euler.y=.54*(-1)**j
+    box('Snow cap',(0,2.612,0),(3.29,.14,.27),snow,root,.06)
 
 
 def memory_lane():
     x,z=LAYOUT['wall']
     root=group('Memory_Lane',(x,0,z))
-    pine=mat('Memory fence','995f67')
+    pine=mat('Memory fence','875047')
     snow=mat('Roof frosting','f3f7fd')
     twine=mat('Memory twine','f4c58e',glow=.12)
     for i in range(11):
         x=(i-5)*.39
-        box('Fence slat',(x,.97,0),(.34,1.96,.16),pine,root,.035)
-        box('Frost',(x,1.96,0),(.34,.103,.21),snow,root,.046)
-    for y in (.49,1.46):
+        box('Fence slat',(x,1.32,0),(.37,2.65,.16),pine,root,.035)
+        box('Frost',(x,2.66,0),(.39,.132,.24),snow,root,.046)
+    for y in (.46,2.33):
         box('Fence crossrail',(0,y,.134),(4.46,.13,.13),pine,root,.024)
-    coords=[(i*.25,1.34+.125*(i/8)**2,.27) for i in range(-8,9)]
+    coords=[(i*.25,2.38+.175*(i/8)**2,.27) for i in range(-8,9)]
+    for j,(u,v,w) in enumerate(coords):
+        if j%2==1:
+            ball('Lane light',(u,v+.12,w),(.05,.061,.05),mat('Festoon amber','ffb965',glow=2.5),root,7,4)
     line_mesh('Memory cord',list(zip(coords,coords[1:])),twine,root,.026)
 
 
 def mailbox():
     x,z=LAYOUT['mailbox']
     root=group('Mailbox',(x,0,z))
-    wood=mat('SignMat','784e55')
-    red=mat('Mailbox red','c64c65')
+    wood=mat('SignMat','82432e')
+    red=mat('Mailbox red','d93648')
     letter=mat('Envelope gold','ffe1a5',glow=.25)
     slot=mat('Letter slot','593646')
     box('Mailbox post',(0,.51,0),(.20,1.02,.2),wood,root,.033)
     box('Red mailbox',(0,1.27,0),(.88,.64,.63),red,root,.14)
+    ball('Snowy mailbox',(0,1.58,0),(.44,.107,.32),mat('Roof frosting','f3f7fd'),root,12,6)
     box('Letter slot',(0,1.36,.321),(.51,.091,.025),slot,root,.024)
     box('Letter handle',(0,1.17,.338),(.17,.036,.056),letter,root,.018)
     box('Flag',(.47,1.55,-.03),(.052,.43,.074),letter,root,.013)
@@ -74,9 +85,15 @@ def pond():
     x,z=LAYOUT['pond']
     r=group('Pond_Ice',(x,0,z))
     snow=mat('Roof frosting','f3f7fd')
-    ice=mat('Pond ice','92c5d8',glow=.15,roughness=.27,metal=.12)
+    ice=mat('Pond ice','549ecf',glow=.09,roughness=.47,metal=.17)
     cone('Snow bank',(0,-.078,0),4.4,.145,snow,r,32,tip=1,ellipse=.79)
     cone('Frozen surface',(0,.001,0),4.24,.09,ice,r,32,tip=1,ellipse=.79)
+    for j in range(36):
+        a=j*math.tau/36
+        x,z=math.cos(a)*4.33,math.sin(a)*3.41
+        ball('Ice bank',(x,0,z),(.36,.19+.053*math.cos(a*4),.30),snow,r,7,4)
+        if j%2==0:
+            ball('Lake light',(x,.19,z),(.065,.07,.065),mat('Festoon amber','ffb965',glow=2.5),r,6,4)
     sheen=mat('Pond shimmer','bbe9f3',glow=.16)
     for a,b in [((-2.4,.05,-1.5),(-3.4,.05,-.43)),((2.1,.05,1.82),(3,.05,1.16)),((-1.8,.05,2.05),(-3,.05,1.4))]:
         line_mesh('Ice fleck',[(a,b)],sheen,r,.02)
@@ -96,6 +113,10 @@ def market():
         stall=group(f'Market_Stall_{i+1:02}',(s*1.54,0,0),r)
         box('Stall counter',(0,.49,0),(2.38,.99,.99),wood,stall,.057)
         box('Cream countertop',(0,1.02,0),(2.51,.126,1.13),cream,stall,.031)
+        for j in range(-4,5):
+            box('Counter panel',(j*.257,.49,.511),(.228,.82,.033),rose if i==0 else teal,stall,.014)
+        for y in (.11,.88):
+            box('Counter trim',(0,y,.543),(2.31,.045,.032),cream,stall)
         box('Stall back',(0,1.75,-.49),(2.39,1.53,.074),wood,stall,.028)
         for u in (-1,1):
             box('Support post',(u*1.10,1.73,.39),(.106,1.60,.115),wood,stall,.021)
@@ -106,15 +127,17 @@ def market():
             box('Valance',(x,2.44,.63),(.29,.22,.071),stripe,stall,.028)
         for j in range(2):
             x=(j-.5)*.55
-            cone('Cocoa cup',(x,1.225,.1),.105,.29,rose if j==0 else teal,stall,10,tip=1.21)
-            cone('Chocolate',(x,1.375,.1),.11,.02,cocoa,stall,10,tip=1)
+            cone('Cocoa cup',(x,1.225,.44),.105,.29,rose if j==0 else teal,stall,10,tip=1.21)
+            cone('Chocolate',(x,1.375,.44),.11,.02,cocoa,stall,10,tip=1)
             for side in (-1,1):
-                ball('Marshmallow',(x+side*.035,1.393,.1),(.035,.023,.039),cream,stall,7,4)
-            cone('Cup handle',(x+.13,1.24,.09),.064,.056,cream,stall,8,tip=1).rotation_euler.x=math.pi/2
+                ball('Marshmallow',(x+side*.035,1.393,.44),(.035,.023,.039),cream,stall,7,4)
+            cone('Cup handle',(x+.13,1.24,.44),.064,.056,cream,stall,8,tip=1).rotation_euler.x=math.pi/2
     coords=[(j*.32,2.8-.35*math.cos(j*math.pi/20),.73) for j in range(-10,11)]
     line_mesh('Market string',list(zip(coords,coords[1:])),twine,r,.017)
     for x,y,z in coords:
         ball('Market light',(x,y-.06,z),(.048,.071,.048),gold,r,7,3)
+    beam('Bell cord',(0,2.46,.69),(0,2.06,.69),.018,twine,r)
+    ball('Bell clapper',(0,1.89,.69),(.067,.078,.067),gold,r,8,4)
     cone('Market_Bell',(0,2.01,.69),.16,.24,gold,r,12,tip=.51)
 
 

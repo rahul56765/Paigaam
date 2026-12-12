@@ -1,19 +1,19 @@
 @font-face {
-  font-family: "Cormorant Garamond";
-  src: url("./village-serif.woff2") format("woff2");
+  font-family: 'Cormorant Garamond';
+  src: url('./village-serif.woff2') format('woff2');
   font-weight: 500 700;
   font-display: swap;
 }
 @font-face {
-  font-family: "Cormorant Garamond";
-  src: url("./village-italic.woff2") format("woff2");
+  font-family: 'Cormorant Garamond';
+  src: url('./village-italic.woff2') format('woff2');
   font-weight: 500 700;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
-  font-family: "Caveat";
-  src: url("./village-letter.woff2") format("woff2");
+  font-family: 'Caveat';
+  src: url('./village-letter.woff2') format('woff2');
   font-weight: 500 700;
   font-display: swap;
 }
@@ -25,7 +25,7 @@
   --gold: #ffd492;
   --accent: #dc7e91;
   --ink: #172538;
-  --village-serif: "Cormorant Garamond", Georgia, serif;
+  --village-serif: 'Cormorant Garamond', Georgia, serif;
   --village-sans: system-ui, -apple-system, sans-serif;
 }
 *,
@@ -70,6 +70,9 @@ button:disabled {
 }
 .csv-sr {
   position: absolute;
+  margin: 0;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -78,40 +81,36 @@ button:disabled {
 }
 
 .csv-story {
-  --night: 0;
-  --aurora: 0;
-  --bottom: max(1.1rem, env(safe-area-inset-bottom));
-  --side: clamp(1.15rem, 5.4vw, 6.5rem);
-  --top: max(1rem, env(safe-area-inset-top));
+  --side: clamp(16px, 3vw, 46px);
+  --top: max(14px, env(safe-area-inset-top));
+  --base: max(12px, env(safe-area-inset-bottom));
   isolation: isolate;
 }
-.csv-story[data-accent="teal"] {
-  --accent: #83c6b7;
-}
-.csv-story[data-accent="pink"] {
-  --accent: #f2a6c0;
-}
 .csv-stage {
+  --night: 0;
+  --aurora: 0;
+  --cover: 1;
+  --final: 0;
+  --travel: 0%;
   position: relative;
+  overflow: hidden;
+}
+.csv-reading {
+  overflow: hidden;
 }
 .csv-enhanced .csv-story {
-  height: 1000vh;
-  height: 1000svh;
+  height: 900vh;
+  height: calc(800svh + 100dvh);
 }
 .csv-enhanced .csv-stage {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
-  overflow: hidden;
+  height: 100dvh;
+  touch-action: pan-y pinch-zoom;
 }
 .csv-world,
-.csv-sky,
-.csv-poster,
-.csv-canvas,
-.csv-aurora,
-.csv-scrim,
-.csv-flurries {
+.csv-world > * {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -120,597 +119,650 @@ button:disabled {
 }
 .csv-world {
   overflow: hidden;
-  background: #25374d;
+  background: #243466;
 }
 .csv-sky {
-  background: linear-gradient(180deg, #293950 1%, #757b9a 49%, #a7b8cf);
+  background: linear-gradient(#152653, #455d91 19%, #bf829f 36%, #ffbf91 51%, #ffffed 67%);
 }
-.csv-sky::after {
-  content: "";
+.csv-sky::before {
+  content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #0d1730, #253854 59%, #49587c);
+  background: linear-gradient(#050e30, #143164 26%, #5c6790 43%, #9eb2c9 65%);
   opacity: var(--night);
+  will-change: opacity;
+}
+.csv-stars {
+  opacity: 0.9;
+  background-image:
+    radial-gradient(1px at 23px 102px, #fff, transparent),
+    radial-gradient(1.8px at 192px 146px, #ffdcaa, transparent),
+    radial-gradient(1.5px at 118px 69px, #fff, transparent),
+    radial-gradient(1.1px at 89px 154px, #fff, transparent),
+    radial-gradient(1px at 69px 37px, #fff, transparent),
+    radial-gradient(1.5px at 31px 12px, #fff, transparent),
+    radial-gradient(1.1px at 182px 14px, #fff, transparent);
+  background-size: 211px 168px;
+  mask-image: linear-gradient(#000, transparent 58%);
+}
+.csv-world .csv-moon {
+  width: clamp(34px, 5vw, 89px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  inset: 13% auto auto 78%;
+  box-shadow:
+    inset -7px -5px #ffebbd,
+    10px 7px 34px #ffb06430;
+  filter: drop-shadow(0 0 12px #ffcb88b0);
+  transform: rotate(28deg);
 }
 .csv-aurora {
-  z-index: 1;
-  opacity: var(--aurora);
   background:
-    radial-gradient(80% 18% at 66% 21%, #93ffd53d, transparent 72%),
-    radial-gradient(70% 26% at 35% 21%, #bd8df552, transparent 69%),
-    linear-gradient(
-      166deg,
-      transparent 6%,
-      #79e8d83f 14%,
-      transparent 21%,
-      #a7dfe22b 26%,
-      transparent 35%
-    );
-  filter: blur(8px);
-  mix-blend-mode: screen;
-  transform: rotate(-4deg) scale(1.08);
+    radial-gradient(65% 17% at 72% 22%, #5eeccef0, transparent 86%),
+    radial-gradient(70% 17% at 19% 12%, #cd96efbd, transparent 75%),
+    repeating-linear-gradient(95deg, #78eac915 1%, transparent 3%);
+  opacity: var(--aurora);
+  mask-image: linear-gradient(164deg, transparent 3%, black 14%, transparent 26%, black 37%, transparent 44%);
+  transform: scale(1.18);
+  will-change: opacity;
 }
 .csv-poster {
   object-fit: cover;
-  object-position: center 54%;
-  transition: opacity 0.35s;
-  opacity: 1;
-}
-.csv-canvas {
-  display: none;
-  z-index: 2;
-}
-.csv-webgl .csv-canvas {
-  display: block;
+  transition: opacity 0.5s;
 }
 .csv-webgl .csv-poster {
   opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0s 0.5s;
 }
 .csv-scrim {
-  z-index: 3;
   background:
-    linear-gradient(0deg, #101a2de8 0%, #101a2d69 30%, transparent 57%),
-    linear-gradient(90deg, #101a2db6, transparent 60%),
-    linear-gradient(180deg, #101a2d8c, transparent 16%);
+    linear-gradient(
+      0deg,
+      rgba(10, 17, 48, calc(0.54 + var(--final) * 0.38)) 0%,
+      rgba(14, 23, 55, calc(0.02 + var(--final) * 0.78)) 24%,
+      transparent 52%
+    ),
+    radial-gradient(ellipse at center, transparent 41%, #13224636 99%),
+    linear-gradient(#0a153e6b, transparent 19%);
 }
-.csv-flurries {
-  z-index: 3;
-  opacity: 0.58;
-  background-image:
-    radial-gradient(2px 2px at 16px 21px, #fffaf1 70%, transparent),
-    radial-gradient(1.1px 1.1px at 47px 72px, #fffaf1 75%, transparent),
-    radial-gradient(1.9px 1.9px at 127px 43px, #fffaf1 65%, transparent),
-    radial-gradient(1px 1px at 112px 102px, #fffaf1 75%, transparent);
-  background-size: 151px 123px;
-  animation: csv-snow 18s linear infinite;
-}
-.csv-opened .csv-flurries {
-  animation-duration: 10s;
-  opacity: 0.85;
-}
+/* The 3D world has its own snowfall. Move one tiled layer over the
+   winter prints without invalidating a full-screen background per frame. */
 .csv-webgl .csv-flurries {
   display: none;
 }
+.csv-world .csv-flurries {
+  inset: -358px auto auto -198px;
+  width: calc(100% + 198px);
+  height: calc(100% + 358px);
+  opacity: 0.54;
+  background:
+    radial-gradient(2px 2px at 16px 21px, #fffaf1 50%, transparent),
+    radial-gradient(1.4px 1.4px at 78px 116px, #fffaf1 55%, transparent),
+    radial-gradient(2.5px 2.5px at 145px 97px, #fffaf1 30%, transparent),
+    radial-gradient(1px 1px at 170px 59px, #fffaf1 65%, transparent);
+  background-size: 198px 179px;
+  animation: csv-snow 18s linear infinite;
+}
 @keyframes csv-snow {
   to {
-    background-position: 151px 246px;
+    transform: translate3d(198px, 358px, 0);
   }
 }
-
 .csv-hud,
 .csv-bottom {
   display: none;
-  position: absolute;
-  z-index: 7;
-  left: var(--side);
-  right: var(--side);
-  align-items: center;
-  justify-content: space-between;
 }
 .csv-enhanced .csv-hud,
 .csv-enhanced .csv-bottom {
   display: flex;
+  position: absolute;
+  z-index: 5;
+  align-items: center;
 }
 .csv-hud {
-  top: calc(var(--top) + 0.25rem);
+  top: var(--top);
+  left: var(--side);
+  right: var(--side);
+  justify-content: space-between;
+  gap: 8px;
 }
-.csv-bottom {
-  bottom: var(--bottom);
-}
-.csv-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--paper);
-  font-size: 0.74rem;
+.csv-date {
+  color: #ffefd2;
+  font: 600 clamp(10px, 0.83vw, 13px) / 1.3 var(--village-sans);
+  letter-spacing: 0.2em;
+  text-shadow: 0 1px 4px #11193490;
   text-transform: uppercase;
-  letter-spacing: 0.19em;
-  font-weight: 740;
-  text-shadow: 0 1px 6px #132139;
+  overflow-wrap: anywhere;
 }
-.csv-brand svg {
-  width: 19px;
-  height: 19px;
-  color: var(--gold);
-}
-.csv-hud-tools,
-.csv-arrows {
+.csv-tools {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 11px;
+  flex: none;
 }
-.csv-index {
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 720;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 5px #132139;
-}
-.csv-index span {
-  margin: 0 0.22em;
-  color: var(--gold);
-  opacity: 0.8;
+.csv-tools .bf-previewbadge {
+  position: static !important;
+  background: none !important;
+  padding: 0 !important;
+  color: #fff5e4ce !important;
+  font-size: 9px !important;
+  text-shadow: 0 1px 3px #142248;
 }
 .csv-edit {
-  font-size: 0.75rem;
-}
-.bf-previewbadge {
-  left: 50%;
-  right: auto !important;
-  top: calc(max(1rem, env(safe-area-inset-top)) + 38px) !important;
-  transform: translateX(-50%);
-}
-.csv-progress {
-  display: none;
-  position: absolute;
-  top: 0;
-  inset-inline: 0;
-  z-index: 8;
-  height: 3px;
-  background: #13213935;
-}
-.csv-enhanced .csv-progress {
-  display: block;
-}
-.csv-progress i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--gold));
-  transform: scaleX(0);
-  transform-origin: left;
+  font-size: 12px;
 }
 .csv-icon-button {
-  display: grid;
-  place-items: center;
   width: 42px;
   height: 42px;
-  padding: 0;
-  border: 1px solid #fff5e86a;
-  border-radius: 50%;
-  background: #26364b7d;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-.csv-icon-button:hover,
-.csv-icon-button[aria-pressed="true"] {
-  background: #473d50;
-  color: #ffdfa6;
-  border-color: #f5d89a;
-}
-.csv-icon-button:disabled {
-  opacity: 0.45;
-}
-.csv-music {
-  width: 34px;
-  height: 34px;
-}
-.csv-music svg {
-  width: 15px;
-  height: 15px;
-}
-.csv-scroll-hint {
-  font-size: 0.67rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #f3e7d4;
-}
-.csv-dots {
-  display: none;
-  position: absolute;
-  z-index: 7;
-  right: max(0.65rem, calc(var(--side) - 1.3rem));
-  top: 50%;
-  transform: translateY(-50%);
-  gap: 1px;
-}
-.csv-enhanced .csv-dots {
-  display: grid;
-}
-.csv-dots button {
+  border: 0;
   display: grid;
   place-items: center;
   padding: 0;
-  width: 26px;
-  height: 24px;
-  border: 0;
+  border-radius: 50%;
   background: transparent;
-  cursor: pointer;
+  color: #fff6e1;
+  transition: background 0.2s;
 }
-.csv-dots i {
+.csv-icon-button:disabled {
+  opacity: 0.38;
+}
+.csv-music {
+  background: #12204585;
+  border: 1px solid #fff6e151;
+}
+.csv-music svg {
+  width: 17px;
+}
+.csv-music[aria-pressed='true'] {
+  color: #ffda94;
+  background: #2420438f;
+  border-color: #ffd48dba;
+}
+.csv-icon-button:hover:not(:disabled) {
+  background: #ffefd224;
+}
+.csv-enhanced .csv-bottom {
+  bottom: var(--base);
+  left: 50%;
+  width: min(90%, 560px);
+  gap: 3px;
+  transform: translate(-50%, 14px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s,
+    transform 0.35s,
+    visibility 0.35s;
+  color: var(--paper);
+}
+.in-motion .csv-bottom {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.csv-bottom .csv-icon-button svg {
+  width: 19px;
+  filter: drop-shadow(0 1px 2px #18214055);
+}
+[data-play] {
+  border: 1px solid #ffedc74c;
+  background: #10204450;
+}
+[data-play] svg + svg,
+.is-playing [data-play] svg:first-child {
+  display: none;
+}
+.is-playing [data-play] svg + svg {
+  display: block;
+}
+.csv-track {
+  position: relative;
+  height: 42px;
+  flex: 1;
+  margin: 0 9px 0 15px;
+}
+.csv-progress {
+  position: absolute;
+  top: 20px;
+  width: 100%;
+  height: 2px;
+  background: #fff5df59;
+}
+.csv-progress i {
+  position: absolute;
+  height: 100%;
+  background: #ffdc95;
+  width: var(--travel);
+}
+.csv-progress i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: #ffe4ab;
+  box-shadow: 0 0 9px #ffcd6a;
+}
+.csv-dots {
+  display: flex;
+  position: absolute;
+  inset: 0;
+}
+.csv-dots button {
+  flex: 1;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.csv-dots button:hover::after {
+  content: '';
+  display: block;
   width: 6px;
   height: 6px;
-  border: 1px solid #f4e6d6;
-  border-radius: 100%;
-  background: #24364b70;
-  box-shadow: 0 0 5px #14213790;
-  transition:
-    transform 0.2s,
-    background 0.2s;
+  margin: auto;
+  border-radius: 50%;
+  background: #fff1cc;
 }
-.csv-dots button[aria-current="step"] i,
-.csv-dots button:hover i {
-  transform: scale(1.55);
-  background: var(--gold);
-  border-color: var(--gold);
-}
-
 .csv-chapter {
   position: relative;
-  min-height: 100vh;
   min-height: 100svh;
-  display: grid;
-  align-items: end;
-  padding: 6.7rem var(--side) 5.5rem;
-  background-image:
-    linear-gradient(0deg, #101a2df7, transparent 72%), var(--chapter-poster);
-  background-size: cover;
-  background-position: center;
+  background:
+    linear-gradient(0deg, #131a36e3, transparent 44%),
+    var(--chapter-poster) center/cover;
 }
 .csv-enhanced .csv-chapter {
   position: absolute;
   inset: 0;
   min-height: 0;
   background: none;
-  opacity: 0;
-  visibility: hidden;
   pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
   transition:
-    opacity 0.42s,
-    visibility 0.42s;
+    opacity 0.25s,
+    visibility 0.25s;
 }
 .csv-enhanced .csv-chapter.is-active {
+  z-index: 3;
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
-  z-index: 4;
 }
-.csv-copy {
-  position: relative;
-  z-index: 2;
-  max-width: min(590px, 80vw);
+.csv-chapter :is(button, a) {
+  pointer-events: auto;
+}
+.csv-chapter:not(.is-active) :is(button, a) {
   pointer-events: none;
 }
-.csv-copy .csv-actions {
-  pointer-events: auto;
+.csv-dedication,
+.csv-start,
+.csv-goodbye,
+.csv-wish {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(94%, 710px);
+  text-shadow: 0 3px 19px #16214a91;
 }
-.csv-kicker {
-  margin: 0 0 0.6rem;
-  color: var(--gold);
-  font-size: 0.7rem;
-  font-weight: 760;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 6px #152639;
+.csv-dedication {
+  top: 10.2%;
+  opacity: var(--cover);
 }
-.csv-copy h1,
-.csv-copy h2 {
-  margin: 0;
-  color: var(--paper);
-  font-family: var(--village-serif);
-  font-weight: 600;
-  letter-spacing: -0.028em;
-  line-height: 0.94;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  text-shadow: 0 2px 22px #1423379e;
-}
-.csv-copy h1 {
-  font-size: clamp(3.6rem, 7vw, 7.65rem);
-  max-width: 9.8em;
-}
-.csv-copy h1 em,
-.csv-copy h2 em {
-  font-weight: 600;
-  color: #ffe0bd;
-}
-.csv-copy h2 {
-  font-size: clamp(2.55rem, 5.75vw, 6.3rem);
-}
-.csv-cover-flake {
-  font: 400 0.34em/1 var(--village-sans);
-  color: var(--gold);
-  display: inline-block;
-  vertical-align: top;
-  margin: 0.1em 0 0 0.05em;
-}
-.csv-message {
-  margin: 0.9rem 0 0;
-  max-width: 29rem;
-  color: #ffefda;
-  font-size: clamp(0.92rem, 1.25vw, 1.12rem);
-  text-shadow: 0 1px 12px #122236;
-  overflow-wrap: anywhere;
-}
-.csv-heart {
-  color: #f1a2ad;
-  font: 400 0.55em/1 var(--village-sans);
-  vertical-align: 0.12em;
-}
-.csv-signature {
-  margin: 0.65rem 0 0;
-  color: #fde9d4;
-  font-size: 0.86rem;
-  overflow-wrap: anywhere;
-}
-.csv-actions {
+.csv-ornament {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
-  margin-top: 1.1rem;
+  justify-content: center;
+  gap: 12px;
+  color: var(--gold);
+  margin: 0 auto 10px;
+}
+.csv-ornament svg {
+  width: 25px;
+  height: 25px;
+}
+.csv-ornament::before,
+.csv-ornament::after {
+  content: '';
+  width: 58px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffda93);
+}
+.csv-ornament::after {
+  transform: scaleX(-1);
+}
+.csv-dedication h1 {
+  font: 600 clamp(33px, min(10vw, 6.8vh), 74px) / 1 var(--village-serif);
+  margin: 0;
+  letter-spacing: -0.034em;
+}
+.csv-dedication em {
+  display: block;
+  font-weight: 600;
+  color: #ffde9d;
+  font-size: calc(clamp(58px, min(17vw, 11vh), 130px) * var(--name-scale));
+  line-height: 1;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.035em;
+}
+.csv-start {
+  bottom: calc(4% + var(--base));
+  opacity: var(--cover);
 }
 .csv-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.47em;
-  border: 1px solid #fff2d58c;
-  border-radius: 999px;
-  padding: 0.63rem 0.94rem;
-  min-height: 43px;
-  background: #24314ad4;
-  color: var(--paper);
-  font-size: 0.83rem;
-  font-weight: 700;
-  text-decoration: none;
-  line-height: 1.25;
+  gap: 0.56em;
+  font: 600 14px/1.15 var(--village-sans);
+  padding: 13px 22px;
+  color: #44261e;
+  background: #ffe7b4;
+  border: 1px solid #fff2d3;
+  border-radius: 50px;
   cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 3px 18px #21192b26;
-}
-.csv-action:hover {
-  background: #3c4261;
-  border-color: var(--gold);
+  box-shadow:
+    0 5px 28px #2717344a,
+    inset 0 2px 4px #ffffff47;
 }
 .csv-action svg {
   width: 17px;
   height: 17px;
-  flex: none;
 }
-.csv-primary,
-.csv-open {
-  background: #ffe1ae;
-  color: #402c39;
-  border-color: #ffe1ae;
-}
-.csv-primary:hover,
-.csv-open:hover {
-  background: #fff0cb;
-  color: #402c39;
+.csv-action:hover {
+  background: #fff2d5;
 }
 .csv-open {
-  padding: 0.82rem 1.26rem;
-  font-size: 0.9rem;
-  min-height: 47px;
+  padding: 15px 26px;
+  background: linear-gradient(#ffedc4, #ffd18c);
 }
 .csv-hint {
-  margin: 0;
-  color: #ffe7c0;
-  font-size: 0.85rem;
-}
-#village-arrival {
-  align-items: center;
-}
-#village-arrival .csv-copy {
-  max-width: min(650px, 87vw);
-  margin-top: -1.8vh;
-}
-#village-finale .csv-copy h2 {
-  font-size: clamp(2.3rem, 4.9vw, 5.1rem);
-}
-
-.csv-spots {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-.csv-spots > * {
-  pointer-events: auto;
-}
-.csv-spots--wall,
-.csv-spots--market,
-.csv-spots--tree {
   display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  justify-content: center;
   align-items: center;
-  gap: clamp(0.4rem, 1.2vw, 1rem);
-  padding: 0 4rem 16vh 41%;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #fff7e9;
 }
-.csv-spots--mail,
-.csv-spots--snowman,
-.csv-spots--ice,
-.csv-spots--sign,
-.csv-spots--finale {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.75rem;
-  padding: 0 1rem 15vh 34%;
+.csv-hint svg {
+  width: 14px;
+  height: 14px;
 }
-.csv-spots--market .csv-letter,
-.csv-spots--tree .csv-letter {
-  align-self: center;
+.csv-letter {
+  background: #fff1d6;
+  color: #652736;
 }
-.csv-spots .csv-letter {
-  background: #ffe8bb;
-  color: #513249;
-  border-color: #fff7df;
-  box-shadow: 0 6px 35px #ecae5855;
-  animation: csv-mail 3.8s ease-in-out infinite;
+.csv-letter svg {
+  color: #b93f4b;
+  width: 20px;
+  height: 20px;
 }
-.csv-spots .csv-letter:hover {
-  background: #fff3d7;
+.csv-chapter > .csv-letter {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--base) + clamp(64px, 11svh, 117px));
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
-@keyframes csv-mail {
-  50% {
-    box-shadow: 0 6px 30px #ffd38baf;
+.csv-bell,
+.csv-star {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 34%);
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: #34273b85;
+  color: #ffe2a1;
+  border-color: #ffe2a181;
+  box-shadow: 0 0 16px #ffdc80ab;
+}
+.csv-bell span,
+.csv-star span {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+[data-render] .csv-star,
+[data-render] .csv-bell {
+  background: none;
+  border: 1px solid #fff5c276;
+  box-shadow: 0 0 17px #ffdc80bb;
+  animation: csv-glint 2.2s ease-in-out infinite alternate;
+}
+[data-render] :is(.csv-star, .csv-bell) svg {
+  visibility: hidden;
+}
+@keyframes csv-glint {
+  to {
+    border-color: transparent;
+    box-shadow: 0 0 24px #ffdc804f;
   }
 }
-.csv-spots .csv-bell,
-.csv-spots .csv-star {
-  background: #34304daa;
-  color: #ffeece;
+.csv-wish {
+  top: 11.5%;
+  margin: 0;
+  width: min(87%, 520px);
+  color: #fff2d8;
+  font: italic 600 clamp(20px, 3.2svh, 36px) / 1.05 var(--village-serif);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.csv-goodbye {
+  bottom: calc(var(--base) + 60px);
+  opacity: var(--final);
+  max-width: 530px;
+  padding: 0 9px;
+}
+.csv-message {
+  font: 600 clamp(20px, min(5.9vw, 3.9svh), 37px) / 1.07 var(--village-serif);
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.csv-signature {
+  font:
+    600 clamp(21px, 3.8svh, 33px) / 1.1 Caveat,
+    cursive;
+  margin: 10px 0 0;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.csv-goodbye .csv-letter {
+  margin-top: 18px;
+}
+.csv-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  margin-top: 14px;
+}
+.csv-links .csv-action,
+.csv-links a {
+  font: 500 12px/1.4 var(--village-sans);
+  color: var(--paper);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+  text-decoration-color: #fff4db90;
+  background: none;
+  border: none;
+  padding: 7px 0;
+  box-shadow: none;
+}
+.csv-photo,
+.csv-sign {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 45%);
+  translate: -50% -50%;
 }
 .csv-sign {
-  width: min(255px, 64vw);
-  padding: 0.6rem 0.8rem;
-  color: #ffebc7;
-  background: #754b48;
-  border: 2px solid #dfb987;
-  border-radius: 9px;
-  box-shadow: 0 8px 30px #1b162748;
   text-align: center;
-  text-shadow: 0 1px 2px #312339;
-  pointer-events: none;
+  color: #fff1cd;
+  background: #723228;
+  border: 2px solid #ffc676;
+  border-radius: 5px;
+  width: min(76vw, 360px);
+  padding: 8px 12px;
 }
 .csv-sign small {
   display: block;
-  font-size: 0.6rem;
-  font-weight: 750;
-  letter-spacing: 0.19em;
+  letter-spacing: 0.23em;
+  font-size: 10px;
+  margin-bottom: 2px;
 }
 .csv-sign strong {
-  display: block;
-  font: 700 clamp(1.2rem, 3vw, 1.85rem)/1.07 var(--village-serif);
+  font: 700 clamp(24px, 5.6vw, 38px) / 1 var(--village-serif);
   overflow-wrap: anywhere;
 }
 .csv-photo {
-  --frame-w: clamp(62px, 9vw, 112px);
-  display: inline-flex;
-  position: relative;
-  width: var(--frame-w);
-  aspect-ratio: 4/5;
-  padding: 5px 5px 12px;
-  transform: rotate(-8deg);
   border: 0;
-  border-radius: 2px;
-  background: #fff6e5;
-  box-shadow: 0 7px 25px #21182c66;
-  cursor: default;
-  touch-action: manipulation;
+  background: #fff2dd;
+  padding: 5px;
+  width: min(26%, 180px);
+  aspect-ratio: 4/5;
+  box-shadow: 0 7px 19px #2c1a3a44;
 }
 button.csv-photo {
-  cursor: pointer;
+  cursor: zoom-in;
 }
-.csv-photo:nth-of-type(even) {
-  transform: rotate(6deg);
-}
-.csv-photo::after {
-  content: "";
-  position: absolute;
-  left: 33%;
-  top: -5px;
-  width: 34%;
-  height: 12px;
-  transform: rotate(-8deg);
-  background: #eaca9296;
+.csv-photo-image,
+.csv-photo-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .csv-photo-image {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: inherit;
-  background: #dba1a9;
-  color: #fff1dc;
+  background: linear-gradient(#26496f, #faaba0);
+  font-size: 26px;
 }
-.csv-photo-image b {
-  font: 500 28px/1 var(--village-serif);
+.csv-photo-image img + b {
+  display: none;
 }
-.csv-photo-image img {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.csv-photo--heart {
+  width: min(78vw, 55svh);
+  aspect-ratio: 1;
+  clip-path: url(#csv-ice-mask);
+  padding: 0;
 }
-.csv-photo--round,
-.csv-photo--badge,
+.csv-photo--portrait {
+  aspect-ratio: 1;
+}
 .csv-photo--ornament {
   border-radius: 50%;
-  padding: 4px;
+  background: #ffda91;
   aspect-ratio: 1;
-  transform: none !important;
-}
-.csv-photo--round::after,
-.csv-photo--badge::after {
-  display: none;
-}
-.csv-photo--badge {
-  --frame-w: clamp(45px, 6.5vw, 68px);
-  background: #ffddb2;
 }
 .csv-photo--banner {
-  --frame-w: clamp(72px, 10vw, 135px);
-  aspect-ratio: 5/4;
-  padding: 4px;
-  transform: none !important;
+  aspect-ratio: 1.55;
+  width: min(40%, 240px);
 }
-.csv-photo--banner::after {
-  display: none;
+.csv-photo:first-of-type:not(.csv-photo--heart, .csv-photo--portrait) {
+  left: 20%;
 }
-.csv-photo--ornament {
-  --frame-w: clamp(45px, 6.5vw, 76px);
-  background: #eac784;
+.csv-photo:last-of-type:not(.csv-photo--heart, .csv-photo--portrait),
+.csv-photo--banner + .csv-photo--banner {
+  left: 80%;
 }
-.csv-photo--ornament::after {
-  height: 8px;
-  width: 19%;
-  left: 41%;
-  top: -5px;
-  background: #eac784;
-  transform: none;
+.csv-photo--ornament:nth-of-type(2) {
+  top: 30%;
 }
-.csv-webgl .csv-projected {
-  position: absolute;
-  left: var(--pin-x);
-  top: var(--pin-y);
-  margin: 0;
-  translate: -50% -50%;
+.csv-webgl .csv-sign,
+.csv-webgl .csv-photo-image,
+.csv-webgl span.csv-photo {
+  visibility: hidden;
 }
-.csv-webgl .csv-photo.csv-projected {
-  box-shadow: 0 4px 13px #19192854;
+.csv-webgl .csv-chapter button.csv-photo {
+  background: none;
+  border: 0;
+  padding: 0;
+  clip-path: none;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  aspect-ratio: auto;
+  box-shadow: none;
 }
-.csv-webgl .csv-sign.csv-projected {
-  background: #714d46e8;
-  border-color: #e7bd8c9c;
+.csv-webgl button.csv-photo:focus-visible {
+  outline: 2px solid #fff1d0;
 }
-.csv-webgl .csv-photo--round {
-  opacity: var(--heart, 0);
+.csv-webgl .csv-chapter:not(.is-active) .csv-photo {
   pointer-events: none;
 }
-.csv-webgl .csv-photo--round.csv-heart-complete {
-  pointer-events: auto;
+@media (max-width: 600px) {
+  .csv-dedication {
+    top: 13%;
+  }
+  .csv-ornament svg {
+    width: 21px;
+    height: 21px;
+  }
+  .csv-tools {
+    gap: 8px;
+  }
+  .csv-date {
+    font-size: 9px;
+  }
+  .csv-icon-button {
+    width: 39px;
+    height: 39px;
+  }
+  .csv-action {
+    font-size: 13px;
+  }
+}
+@media (max-height: 485px) {
+  .csv-dedication {
+    top: 11%;
+  }
+  .csv-dedication h1 {
+    font-size: 7svh;
+  }
+  .csv-dedication em {
+    font-size: calc(11svh * var(--name-scale));
+  }
+  .csv-ornament,
+  .csv-hint {
+    display: none;
+  }
+  .csv-start {
+    bottom: 5%;
+  }
+  .csv-wish {
+    top: 8%;
+    font-size: 19px;
+  }
+  .csv-goodbye {
+    bottom: 51px;
+  }
+  .csv-message {
+    font-size: 19px;
+  }
+  .csv-goodbye .csv-letter,
+  .csv-signature,
+  .csv-links {
+    margin-top: 6px;
+  }
+  .csv-action {
+    padding: 10px 16px;
+  }
 }
 .csv-burst {
   position: absolute;
@@ -756,7 +808,7 @@ button.csv-photo {
 }
 .csv-dialog h2 {
   margin: 0.2rem 2rem 0.75rem 0;
-  font: 700 clamp(1.95rem, 7vw, 2.7rem)/1 var(--village-serif);
+  font: 700 clamp(1.95rem, 7vw, 2.7rem) / 1 var(--village-serif);
   overflow-wrap: anywhere;
 }
 .csv-modal-close {
@@ -784,7 +836,7 @@ button.csv-photo {
 .csv-dialog-signature {
   margin: 0.75rem 0 0;
   font:
-    600 clamp(1.32rem, 5.1vw, 1.68rem)/1.35 Caveat,
+    600 clamp(1.32rem, 5.1vw, 1.68rem) / 1.35 Caveat,
     Georgia,
     serif;
   white-space: pre-wrap;
@@ -819,125 +871,6 @@ button.csv-photo {
   background: #fff8e8;
 }
 
-@media (max-width: 700px) {
-  .csv-story {
-    --side: max(1.05rem, env(safe-area-inset-left));
-  }
-  .csv-chapter {
-    padding: 4.7rem calc(var(--side) + 0.9rem) 5.3rem var(--side);
-  }
-  .csv-copy {
-    max-width: calc(100vw - 3.4rem);
-  }
-  .csv-copy h1 {
-    font-size: clamp(3.18rem, 13.7vw, 5.4rem);
-  }
-  .csv-copy h2 {
-    font-size: clamp(2.1rem, 10vw, 4rem);
-  }
-  .csv-cover-break {
-    display: none;
-  }
-  #village-arrival {
-    align-items: end;
-    padding-bottom: clamp(5.5rem, 17vh, 10rem);
-  }
-  #village-arrival .csv-copy {
-    max-width: calc(100vw - 3rem);
-    margin: 0;
-  }
-  #village-arrival .csv-message {
-    max-width: 20em;
-  }
-  .csv-scrim {
-    background:
-      linear-gradient(0deg, #101a2df7 0%, #101a2d9c 29%, transparent 64%),
-      linear-gradient(180deg, #101a2d7a, transparent 21%);
-  }
-  .csv-kicker {
-    margin-bottom: 0.42rem;
-  }
-  .csv-message {
-    margin-top: 0.55rem;
-  }
-  .csv-dots {
-    right: 4px;
-    gap: 0;
-  }
-  .csv-dots button {
-    width: 24px;
-    height: 23px;
-  }
-  .csv-icon-button {
-    width: 40px;
-    height: 40px;
-  }
-  .csv-music {
-    width: 32px;
-    height: 32px;
-  }
-  .csv-scroll-hint {
-    font-size: 0.6rem;
-  }
-  .csv-hud-tools {
-    gap: 0.47rem;
-  }
-  .csv-spots--wall,
-  .csv-spots--market,
-  .csv-spots--tree {
-    padding: 0 2.45rem 23vh 1.4rem;
-  }
-  .csv-spots--market {
-    gap: 0.53rem;
-  }
-  .csv-spots--mail,
-  .csv-spots--snowman,
-  .csv-spots--ice,
-  .csv-spots--sign,
-  .csv-spots--finale {
-    padding: 0 1.5rem 25vh 1rem;
-  }
-  #village-snowman .csv-personal-message {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
-  .csv-action {
-    min-height: 38px;
-    padding: 0.53rem 0.68rem;
-    font-size: 0.76rem;
-  }
-  .csv-open {
-    min-height: 46px;
-    padding: 0.72rem 0.93rem;
-    font-size: 0.86rem;
-  }
-}
-@media (max-height: 450px) and (orientation: landscape) {
-  .csv-chapter {
-    padding-bottom: 4rem;
-  }
-  .csv-copy h1 {
-    font-size: 3.2rem;
-  }
-  .csv-copy h2,
-  #village-finale .csv-copy h2 {
-    font-size: 2.35rem;
-  }
-  .csv-dots button {
-    height: 18px;
-  }
-  .csv-kicker,
-  .csv-message {
-    margin-block: 0.3rem;
-  }
-  .csv-spots--wall,
-  .csv-spots--market,
-  .csv-spots--tree {
-    padding-bottom: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -947,11 +880,199 @@ button.csv-photo {
     transition-duration: 0.001s !important;
   }
 }
-.csv-webgl .csv-photo.csv-plane-hit {
-  background: transparent;
-  box-shadow: none;
+@media (min-aspect-ratio: 1/1) {
+  .csv-wish {
+    top: 6%;
+    max-width: 60vw;
+  }
+  .csv-chapter > .csv-letter {
+    bottom: calc(var(--base) + 52px);
+  }
+  .csv-dedication {
+    top: 7%;
+  }
+  .csv-start {
+    bottom: calc(2% + var(--base));
+  }
+  .csv-scrim {
+    background:
+      linear-gradient(
+        #0814407a,
+        transparent 36%,
+        transparent 67%,
+        rgba(13, 21, 55, calc(0.54 + var(--final) * 0.36)) 100%
+      ),
+      linear-gradient(0deg, rgba(7, 17, 50, calc(0.85 * var(--final))), transparent 46%);
+  }
 }
-.csv-webgl .csv-plane-hit .csv-photo-image,
-.csv-webgl .csv-plane-hit::after {
+.csv-seal {
+  display: none;
+}
+:is(.csv-webgl, [data-render='2d']) .csv-seal {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  translate: -50% -50%;
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.csv-seal svg {
+  width: var(--seal);
+  height: auto;
+  filter: drop-shadow(0 1px 2px #7e2f1b91) drop-shadow(0 0 8px #ffda7bcc);
+  animation: letter-glow 2.8s ease-in-out infinite;
+}
+@keyframes letter-glow {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-7deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+}
+.is-playing .csv-start {
   visibility: hidden;
+}
+@media (min-aspect-ratio: 1/1) {
+  .csv-goodbye {
+    bottom: calc(var(--base) + 42px);
+  }
+  .csv-goodbye .csv-letter {
+    margin-top: 11px;
+  }
+  .csv-links {
+    margin-top: 6px;
+  }
+}
+.csv-print .csv-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-render='2d'] .csv-chapter .csv-photo {
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  padding: 3px;
+}
+[data-render='2d'] .csv-photo--polaroid {
+  padding-bottom: 9px !important;
+}
+[data-render='2d'] [data-pin='photo1'] {
+  rotate: -4deg;
+  scale: 0.93;
+}
+[data-render='2d'] [data-pin='photo2'] {
+  rotate: 2deg;
+  scale: 0.97;
+}
+[data-render='2d'] [data-pin='photo3'] {
+  rotate: 5deg;
+  scale: 0.93;
+}
+[data-render='2d'] [data-pin='photo5'] {
+  rotate: 5deg;
+  scale: 0.94;
+}
+[data-render='2d'] span.csv-photo {
+  visibility: hidden;
+}
+[data-render='2d'] .csv-photo--heart .csv-photo-image {
+  background: transparent;
+}
+[data-render='2d'] .csv-sign {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: var(--h);
+  background: transparent;
+  border: none;
+  text-shadow: 0 2px 2px #481926;
+}
+[data-render='2d'] .csv-sign small {
+  display: none;
+}
+[data-render='2d'] .csv-sign strong {
+  margin-top: calc(var(--h) * 0.24);
+  font-size: calc(var(--w) * var(--sign-size));
+  line-height: 0.94;
+  max-width: 95%;
+  text-wrap: balance;
+}
+.csv-track {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.csv-track:active {
+  cursor: grabbing;
+}
+.csv-long {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-shadow: inherit;
+}
+.csv-long span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: pre-line;
+}
+.csv-long small {
+  display: block;
+  font: 600 11px/1.3 var(--village-sans);
+  margin-top: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.csv-dialog[data-kind='photo'] {
+  background: #111831;
+  color: var(--paper);
+}
+[data-kind='photo'] .csv-dialog-paper {
+  background: none;
+  padding: 1rem;
+}
+[data-kind='photo'] .csv-modal-close {
+  color: var(--paper);
+  border-color: #fff4;
+}
+[data-kind='photo'] .csv-dialog-place {
+  color: var(--gold);
+  margin: 0.5rem 0.2rem 1.5rem;
+}
+[data-kind='photo'] h2,
+[data-kind='photo'] .csv-dialog-body,
+[data-kind='photo'] .csv-dialog-signature {
+  display: none;
+}
+[data-kind='photo'] .csv-dialog-photo {
+  max-height: 72svh;
+  background: none;
+}
+@media (max-height: 485px) and (orientation: landscape) {
+  .csv-goodbye {
+    bottom: calc(var(--base) + 30px);
+  }
+  .csv-wish {
+    top: 6%;
+    font-size: 17px;
+  }
+  .csv-chapter > .csv-letter {
+    bottom: 44px;
+  }
 }

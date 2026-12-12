@@ -29,8 +29,8 @@ def main():
             build()
             export(name)
     if args.posters:
-        from render_posters import render_posters
-        render_posters()
+        import subprocess
+        subprocess.run(['node', str(Path(__file__).with_name('render_posters.cjs'))], check=True)
 
 
 if __name__ == '__main__':

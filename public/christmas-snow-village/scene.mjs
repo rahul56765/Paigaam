@@ -1,455 +1,373 @@
 import * as T from '/vendor/christmas-village/three/three.module.min.js';
 import { GLTFLoader } from '/vendor/christmas-village/three/loaders/GLTFLoader.js';
-import { mergeGeometries } from '/vendor/christmas-village/three/utils/BufferGeometryUtils.js';
-import { fallback, hill } from './fallback.mjs';
+import { fallback } from './fallback.mjs?v=2';
+import { cameraPath, walkPath, ease, hill } from './journey.mjs?v=2';
+import { memories, skateTracks } from './memories.mjs?v=2';
+import { bake, ambience } from './lights.mjs?v=2';
 
-const clamp = T.MathUtils.clamp;
-const smooth = value => {
-  const u = clamp(value, 0, 1);
-  return u * u * (3 - 2 * u);
-};
-const v = (x, y, z) => new T.Vector3(x, y, z);
-const stops = [[0,-3.5],[-2,14],[-5.7,8.3],[-11.9,2],[-9.2,-4.2],[-1.9,3.6],[5.75,3.6],[8.72,-2.32],[0,-4.3],[0,-4.3]];
-const accents = { red: 0xd6727d, pink: 0xf3a5bd, teal: 0x76c3b2 };
+const lerp = T.MathUtils.lerp;
+const rad = T.MathUtils.degToRad;
+const accents = { red: 0xe5364b, pink: 0xf479ab, teal: 0x20ad9d };
+const vector = (...args) => new T.Vector3(...args);
 
-function batch(root, target, isStatic) {
-  root.updateMatrixWorld(true);
-  const groups = new Map();
-  root.traverse(node => {
-    if (!node.isMesh || Array.isArray(node.material) || !isStatic(node)) return;
-    const data = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
-    data.applyMatrix4(node.matrixWorld);
-    for (const attribute of Object.keys(data.attributes)) {
-      if (attribute !== 'position' && attribute !== 'normal') data.deleteAttribute(attribute);
-    }
-    const bucket = groups.get(node.material) || [];
-    bucket.push({ node, data });
-    groups.set(node.material, bucket);
+function tracks(scene, layout, accent) {
+  return skateTracks(layout).map((path) => {
+    const ribbons = [0.029, 0.081].map((width, i) => {
+      const geo = new T.TubeGeometry(path, 144, width, 6, false);
+      const mat = new T.MeshBasicMaterial({
+        color: i ? accent : 0xffefaf,
+        toneMapped: false,
+        transparent: !!i,
+        opacity: i ? 0.42 : 1,
+        depthWrite: !i,
+      });
+      scene.add(new T.Mesh(geo, mat));
+      return geo;
+    });
+    return {
+      path,
+      trace(t) {
+        for (const strip of ribbons) strip.setDrawRange(0, Math.floor(t * 144) * 36);
+      },
+    };
   });
-  for (const [mat, parts] of groups) {
-    const combined = mergeGeometries(parts.map(part => part.data));
-    for (const { node, data } of parts) { node.visible = false; data.dispose(); }
-    target.add(new T.Mesh(combined, mat));
-  }
 }
 
-function setupPhotos(scene, data, layout, schedule) {
-  const [wx,wz] = layout.wall;
-  const [ix,iz] = layout.pond;
-  const [sx,sz] = layout.snowman;
-  const [mx,mz] = layout.market;
-  const [tx,tz] = layout.tree;
-  const slots = [
-    [wx-1.02,1.34,wz+.48,.69,'polaroid'], [wx,1.27,wz+.48,.69,'polaroid'], [wx+1.02,1.34,wz+.48,.69,'polaroid'],
-    [ix,.72,iz,.89,'round'], [sx+.24,1.19,sz+.48,.39,'round'],
-    [mx-1.54,1.88,mz+.67,.94,'banner'], [mx+1.54,1.88,mz+.67,.94,'banner'],
-    [tx-.85,1.3,tz+1.19,.49,'round'], [tx+.11,2.17,tz+.88,.49,'round'], [tx+.86,1.59,tz+1.13,.49,'round'],
+// Project actual frame corners to get the touch target. These elements are
+// invisible and never paint a second copy of a picture over the WebGL layer.
+function projectControls(camera) {
+  const point = vector(),
+    a = vector();
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
   ];
-  const frames = slots.map(([x,y,z,width,kind], index) => {
-    const h = kind === 'polaroid' ? width*1.25 : kind === 'banner' ? width*.8 : width;
-    const canvas = document.createElement('canvas');
-    canvas.width = 160;
-    canvas.height = Math.round(160*h/width);
-    const ctx = canvas.getContext('2d');
-    const texture = new T.CanvasTexture(canvas);
-    texture.colorSpace = T.SRGBColorSpace;
-    const card = new T.Mesh(new T.PlaneGeometry(width,h),new T.MeshBasicMaterial({
-      map: texture, transparent: true, alphaTest: .05, toneMapped: false,
-    }));
-    card.position.set(x,y,z);
-    card.visible = false;
-    scene.add(card);
-    let ready = false;
-    let queued = false;
-    function draw(img) {
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0,0,w,h);
-      if (kind === 'round') {
-        ctx.beginPath();
-        ctx.arc(w/2,h/2,w/2-1,0,Math.PI*2);
-        ctx.clip();
-      }
-      ctx.fillStyle = kind === 'round' ? '#f7d692' : '#fff7e6';
-      ctx.fillRect(0,0,w,h);
-      const border = 8;
-      const innerW = w-border*2;
-      const innerH = h-border-(kind === 'polaroid' ? 25 : border);
-      ctx.fillStyle = '#dd9fab';
-      ctx.fillRect(border,border,innerW,innerH);
-      if (img) {
-        const scale = Math.max(innerW/img.naturalWidth,innerH/img.naturalHeight);
-        const sw = innerW/scale, sh = innerH/scale;
-        ctx.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,border,border,innerW,innerH);
-      } else {
-        ctx.fillStyle = '#fff4dc';
-        ctx.font = '60px Georgia';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('♡',w/2,border+innerH/2);
-      }
-      if (kind === 'polaroid') {
-        ctx.fillStyle = '#e7c492';
-        ctx.fillRect(w*.35,0,w*.30,14);
-      }
-      texture.needsUpdate = true;
-      ready = true;
-      schedule();
+  return function project(button, mesh, w, h, enabled) {
+    if (!enabled) {
+      button.hidden = true;
+      return;
     }
-    return { card, load() {
-      if (queued) return;
-      queued = true;
-      if (!data.photos[index]) { draw(null); return; }
-      const img = new Image();
-      img.onload = () => draw(img);
-      img.onerror = () => draw(null);
-      img.src = data.photos[index];
-    }, ready: () => ready };
-  });
-  return frames;
+    const { width, height } = mesh.geometry.parameters;
+    let left = Infinity,
+      right = -Infinity,
+      top = Infinity,
+      bottom = -Infinity;
+    mesh.updateWorldMatrix(true, false);
+    for (const [x, y] of corners) {
+      point
+        .set((x * width) / 2, (y * height) / 2, 0)
+        .applyMatrix4(mesh.matrixWorld)
+        .project(camera);
+      const px = ((point.x + 1) * w) / 2,
+        py = ((1 - point.y) * h) / 2;
+      left = Math.min(left, px);
+      right = Math.max(right, px);
+      top = Math.min(top, py);
+      bottom = Math.max(bottom, py);
+    }
+    a.setFromMatrixPosition(mesh.matrixWorld).project(camera);
+    button.hidden = a.z > 1 || a.z < -1 || right < 0 || left > w || bottom < 0 || top > h;
+    if (button.hidden) return;
+    const style = button.style;
+    style.setProperty('--x', ((left + right) * 0.5).toFixed(2) + 'px');
+    style.setProperty('--y', ((top + bottom) * 0.5).toFixed(2) + 'px');
+    style.setProperty('--w', Math.max(42, right - left).toFixed(2) + 'px');
+    style.setProperty('--h', Math.max(42, bottom - top).toFixed(2) + 'px');
+  };
 }
 
-function curveOnIce(layout) {
-  const [x,z] = layout.pond;
-  const points = Array.from({ length: 112 }, (_, i) => {
-    const a = i / 112 * Math.PI * 2;
-    return v(x+16*Math.sin(a)**3*.175,.121,z-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*.171);
-  });
-  return new T.CatmullRomCurve3(points, true);
-}
-
-function contactShadows(scene, layout) {
-  const stamp = document.createElement('canvas');
-  stamp.width = stamp.height = 64;
-  const ctx = stamp.getContext('2d');
-  const gradient = ctx.createRadialGradient(32,32,2,32,32,32);
-  gradient.addColorStop(0,'rgba(67, 55, 79, .50)');
-  gradient.addColorStop(.45,'rgba(67, 55, 79, .26)');
-  gradient.addColorStop(1,'rgba(67, 55, 79, 0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0,0,64,64);
-  const map = new T.CanvasTexture(stamp);
-  const material = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-  const geometry = new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);
-  const places = [...layout.houses, layout.tree, layout.snowman, layout.market];
-  const shadows = new T.InstancedMesh(geometry,material,places.length+4);
-  const dummy = new T.Object3D();
-  scene.add(shadows);
-  function move(i,x,z,visible,radius) {
-    dummy.position.set(x,hill(x,z)-.092,z);
-    dummy.scale.set(visible ? radius : 0,1,radius*.8);
-    dummy.updateMatrix();
-    shadows.setMatrixAt(i,dummy.matrix);
-    shadows.instanceMatrix.needsUpdate = true;
-  }
-  places.forEach(([x,z],i) => move(i+4,x,z,true,i === 11 ? 2.8 : i === 10 ? .73 : 1.4));
-  shadows.frustumCulled = false;
-  return { move };
-}
-
-function particles(scene, count, spread, size, color) {
-  const coords = new Float32Array(count * 3);
-  const geometry = new T.BufferGeometry();
-  const attr = new T.BufferAttribute(coords, 3).setUsage(T.DynamicDrawUsage);
-  geometry.setAttribute('position', attr);
-  for (let i = 0; i < count; i++) {
-    coords[i*3] = (Math.random() - .5)*spread;
-    coords[i*3+1] = Math.random()*spread*.5;
-    coords[i*3+2] = (Math.random() - .5)*spread;
-  }
-  const points = new T.Points(geometry, new T.PointsMaterial({
-    color, size, transparent: true, opacity: .77, depthWrite: false,
-  }));
-  points.frustumCulled = false;
-  scene.add(points);
-  return { points, coords, attr };
-}
-
-export async function createScene(canvas, context, data, schedule) {
-  const response = await fetch('/christmas-snow-village/layout.json');
-  if (!response.ok) throw new Error('The village layout is unavailable.');
-  const layout = await response.json();
+export async function createScene(canvas, context, data, schedule, lightweight) {
+  const layout = data.layout;
   const loader = new GLTFLoader();
-  const names = ['village','characters','tree','props'];
-  const loaded = await Promise.all(names.map(name =>
-    loader.loadAsync('/models/christmas-village/' + name + '.glb')
-      .then(asset => ({ ...asset, source: 'glb' }), () => ({ ...fallback(name, layout), source: 'procedural' })),
-  ));
+  const loaded = await Promise.all(
+    ['village', 'characters', 'tree', 'props'].map((name) =>
+      loader.loadAsync('/models/christmas-village/' + name + '.glb?v=2').then(
+        (asset) => ({ ...asset, source: 'glb' }),
+        () => ({ ...fallback(name, layout), source: 'procedural' }),
+      ),
+    ),
+  );
   const scene = new T.Scene();
-  const fog = new T.FogExp2('#adb9d0', 0.024);
-  scene.fog = fog;
-  const camera = new T.PerspectiveCamera(43, 1, 0.12, 145);
+  const camera = new T.PerspectiveCamera(43, 1, 0.13, 120);
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.17;
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
-  canvas.dataset.models = loaded.map(a => a.source).join(',');
-  const ambient = new T.HemisphereLight('#d9e9ff','#b69bb2', 1.5);
-  const sun = new T.DirectionalLight('#ffd2a0', 1.92);
-  sun.position.set(7, 12, 5);
-  const rim = new T.DirectionalLight('#a8caff', .74);
-  rim.position.set(-9, 9, -8);
-  const glow = new T.PointLight('#ffd097', 25, 14, 1.7);
-  glow.position.set(layout.tree[0],3.35,layout.tree[1]+.55);
-  scene.add(ambient, sun, rim, glow);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = lightweight ? T.BasicShadowMap : T.PCFShadowMap;
+  // Only architecture casts into this atlas. A single draw at startup
+  // avoids re-rendering the whole village and flickering at every step.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  canvas.dataset.models = loaded.map((a) => a.source).join(',');
+  const dusk = new T.Color('#917ea2'),
+    dark = new T.Color('#33406e');
+  const dayLight = new T.Color('#ecd8f3'),
+    eveningLight = new T.Color('#93aff5');
+  scene.fog = new T.FogExp2(dusk, 0.041);
+  const ambient = new T.HemisphereLight('#fff4ff', '#d9b1d1', 1.72);
+  const sun = new T.DirectionalLight('#ffdfb7', 2.17);
+  sun.castShadow = true;
+  sun.position.set(-12, 22, 14);
+  const shadow = sun.shadow;
+  shadow.mapSize.set(2048, 1024);
+  Object.assign(shadow.camera, { left: -32, right: 32, bottom: -20, top: 22, near: 0.1, far: 69 });
+  shadow.camera.updateProjectionMatrix();
+  shadow.normalBias = 0.038;
+  shadow.bias = -0.00042;
+  shadow.radius = 1.4;
+  const rim = new T.DirectionalLight('#9acaff', 1.12);
+  rim.position.set(4, 7, -7);
+  const lantern = new T.PointLight('#ffab53', 5.5, 7, 1.6);
+  scene.add(ambient, sun, sun.target, rim, lantern);
+  const [village, characters, tree, props] = loaded.map((a) => a.scene);
+  const models = new T.Group();
+  models.add(village, characters, tree, props);
+  scene.add(models);
 
-  const [village, characters, tree, props] = loaded.map(a => a.scene);
-  scene.add(village, characters, tree, props);
-  batch(village, scene, node => !node.name.startsWith('Smoke_'));
-  const sled = props.getObjectByName('Sled');
-  const snowman = props.getObjectByName('Snowman');
-  batch(props, scene, node => {
-    for (let parent = node.parent; parent && parent !== props; parent = parent.parent) {
-      if (parent === sled || parent === snowman) return false;
-    }
-    return node.name !== 'Market_Bell';
-  });
-  const snowmanBase = snowman.scale.clone();
-  const bell = props.getObjectByName('Market_Bell');
-  const star = tree.getObjectByName('Tree_Star');
-  const pair = [characters.getObjectByName('Avatar_Boy'), characters.getObjectByName('Avatar_Girl')];
-  const dog = characters.getObjectByName('Dog_Yellow');
+  const find = (name) => models.getObjectByName(name);
+  const pair = [find('Avatar_Boy'), find('Avatar_Girl')],
+    dog = find('Dog_Yellow');
+  const sled = find('Sled'),
+    snowman = find('Snowman'),
+    star = find('Tree_Star');
+  const legs = pair.map((person) => person.children.filter((node) => /^[LR]_Leg/.test(node.name)));
+  const heads = pair.map((person) => person.getObjectByName('Beanie') || person.getObjectByName('Beanie001'));
+  const tail = find('Dog_Tail');
   const accent = new T.Color(accents[data.accent] || accents.red);
-  const gold = new T.Color(0xffdaa0);
-  const nightBlue = new T.Color(0x4a5a84);
-  const duskBlue = new T.Color(0xa5b5cb);
-  const lightColors = { head: 0x5caaa5, coat: 0x437466, secondHead: 0xe186a3, secondCoat: 0xb85e80 };
-  const bulbs = new Set();
-  scene.traverse(node => {
-    const m = node.material;
-    if (!m) return;
-    if (m.name === 'ScarfMat') m.color.copy(accent);
-    if (m.name === 'TreeLightsMat' || m.name === 'Festoon amber') {
-      m.color.copy(gold).lerp(accent, .36);
-      m.emissive.copy(m.color);
-      bulbs.add(m);
+  const dynamic = new Set([...pair, dog, sled, snowman, star, tail, ...legs.flat(), ...heads]);
+  const { lights, luminous } = bake(models, dynamic, accent, data.avatarStyle);
+  const fx = ambience(scene, layout, lights);
+  const photos = memories(scene, data, layout, schedule);
+  const paths = tracks(scene, layout, accent);
+  const project = projectControls(camera);
+  const target = vector(),
+    foot = vector(),
+    direction = vector();
+  const parked = walkPath(0.14);
+  let w = 0,
+    h = 0,
+    previousTime = 0,
+    snowmanTapped = -Infinity,
+    previousProgress = -1;
+  let visibleChapter,
+    buttons = [];
+  let fence = null,
+    cost = 0,
+    quality = 1;
+  // Keep at most one GPU frame queued. Under pressure drop an intermediate
+  // view, never the latest scroll position. A slow GPU cannot block input.
+  function canRender(time) {
+    if (!fence) return true;
+    if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) return false;
+    context.deleteSync(fence);
+    fence = null;
+    const elapsed = time - previousTime;
+    // Ignore long pauses in a reader, avoid downscaling for a single
+    // shader compile and respond to persistently slow GPUs.
+    if (elapsed > 0 && elapsed < 1200) cost = cost * 0.9 + Math.min(110, elapsed) * 0.1;
+    if (cost > 54 && quality === 1) {
+      quality = window.devicePixelRatio > 1.2 ? 0.7 : 0.82;
+      w = 0;
     }
-    if (data.avatarStyle === 'girl-girl') {
-      if (m.name === 'HatMat') m.color.setHex(lightColors.secondHead);
-      if (m.name === 'SweaterMat') m.color.setHex(lightColors.secondCoat);
-    }
-    if (data.avatarStyle === 'boy-boy') {
-      if (m.name === 'HatMatGirl') m.color.setHex(lightColors.head);
-      if (m.name === 'SweaterMatGirl') m.color.setHex(lightColors.coat);
-    }
-  });
-  const mixers = loaded.map(asset => {
-    const mixer = new T.AnimationMixer(asset.scene);
-    for (const clip of asset.animations) mixer.clipAction(clip).play();
-    return mixer;
-  });
-
-  const shadows = contactShadows(scene, layout);
-  const heart = curveOnIce(layout);
-  const pathCore = new T.TubeGeometry(heart, 112, .037, 5, true);
-  const pathGlow = new T.TubeGeometry(heart, 112, .095, 5, true);
-  const heartCore = new T.Mesh(pathCore, new T.MeshBasicMaterial({ color: '#ffecba', toneMapped: false }));
-  const heartGlow = new T.Mesh(pathGlow, new T.MeshBasicMaterial({ color: accent, opacity: .42, transparent: true, depthWrite: false, toneMapped: false }));
-  scene.add(heartCore, heartGlow);
-  const flakes = particles(scene, 238, 34, .071, '#fff4e7');
-  const spray = particles(scene, 48, 2, .055, '#fffaff');
-  const photos = setupPhotos(scene, data, layout, schedule);
-  const smoke = Array.from({ length: 4 }, (_, i) => {
-    const steam = new T.Mesh(new T.SphereGeometry(.12+i*.013, 7, 4),
-      new T.MeshBasicMaterial({ color: '#f9e3e4', transparent: true, opacity: .25, depthWrite: false }));
-    scene.add(steam);
-    return steam;
-  });
-  const [wx,wz] = layout.sign, [lx,lz] = layout.mailbox, [sx,sz] = layout.snowman;
-  const [mx,mz] = layout.market, [tx,tz] = layout.tree;
-  const anchors = {
-    sign: v(wx,1.43,wz+.21), letter1: v(lx,1.72,lz+.54), letter2: v(sx+.72,1.7,sz+.37),
-    letter3: v(mx-.62,1.23,mz+.64), letter4: v(tx+1.06,.53,tz+1.24),
-    letter5: v(tx+.03,1.57,tz+1.64), bell: v(mx+.05,2.11,mz+.74), star: v(tx,3.88,tz+.28),
-  };
-  const point = v(0,0,0), target = v(0,0,0), eye = v(0,0,0), offset = v(0,0,0);
-  const fromEye = layout.chapters.map(ch => new T.Vector3(...ch.eye));
-  const fromFocus = layout.chapters.map(ch => new T.Vector3(...ch.focus));
-  let w = 0, h = 0, previousTime = 0, snowmanTapped = -Infinity;
-  let currentChapter = null;
-  let pins = [];
-  let lastNight = -1;
-
-  function resize() {
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    if (w === cw && h === ch) return;
-    w = Math.max(1,cw);
-    h = Math.max(1,ch);
-    renderer.setSize(w,h,false);
-    camera.aspect = w/h;
-    camera.setViewOffset(w,h,w > 700 ? -Math.round(w*.105) : 0, Math.round(h*(w>700?.03:.096)),w,h);
-    camera.updateProjectionMatrix();
+    return true;
+  }
+  const [tx, tz] = layout.tree;
+  const spot = vector();
+  const marker = vector();
+  const [lx, lz] = layout.mailbox,
+    [nx, nz] = layout.snowman,
+    [mx, mz] = layout.market;
+  const letters = [
+    [lx, 1.365, lz + 0.33, 0.83, 0.71],
+    [nx, 1.09, nz + 0.45, 1.02, 1.74],
+    [mx - 0.91, 1.06, mz + 0.55, 0.86, 0.62],
+    [tx + 1.15, 0.37, tz + 1.22, 0.87, 0.68],
+  ];
+  function positionLetter(button, n) {
+    const [x, y, z, sx, sy] = letters[n];
+    marker.set(x, y, z).project(camera);
+    const unit = h / (2 * Math.tan(rad(camera.fov / 2)) * camera.position.distanceTo(spot.set(x, y, z)));
+    button.style.setProperty('--x', ((marker.x + 1) * w) / 2 + 'px');
+    button.style.setProperty('--y', ((1 - marker.y) * h) / 2 + 'px');
+    button.style.setProperty('--w', Math.max(48, sx * unit) + 'px');
+    button.style.setProperty('--h', Math.max(48, sy * unit) + 'px');
+    button.style.setProperty('--seal', Math.max(29, Math.min(57, 0.53 * unit)) + 'px');
   }
 
-  function setPeople(i, p, time, reduced) {
-    const [x,z] = stops[i];
-    const stroll = reduced ? 0 : Math.sin(p*Math.PI)*.27;
-    pair.forEach((pawn, n) => {
-      const s = n === 0 ? -1 : 1;
-      pawn.position.set(x+s*.42+stroll, 0, z+s*.10-stroll);
-      pawn.position.y = Math.max(0,hill(pawn.position.x,pawn.position.z));
-      pawn.rotation.y = .23 - s*.12;
-      pawn.scale.setScalar(1);
-    });
-    sled.visible = i < 3;
-    sled.position.set(-2, hill(-2,13), 13);
-    sled.rotation.y = Math.PI*.76;
-    dog.position.set(x + 1.05 + stroll, 0.025, z+.53);
-    dog.rotation.y = .23;
-    dog.visible = i !== 1 && i !== 5;
-    if (i === 1) {
-      const driftX = -1.27 - 1.64*p, driftZ = 18.4 - 7.65*p;
-      const level = hill(driftX,driftZ);
-      const bob = reduced ? 0 : .035*Math.sin(time*.007);
-      sled.position.set(driftX,level+bob,driftZ);
-      sled.rotation.y = Math.PI*.91;
-      pair.forEach((pawn,j) => {
-        pawn.position.set(driftX+(j-.5)*.37,level+.31+bob,driftZ+(j-.5)*.52);
-        pawn.scale.set(.81,.72,.81);
-        pawn.rotation.y = sled.rotation.y;
-      });
-      offset.set(driftX+2,level-.6,driftZ-14);
-      eye.add(offset);
-      target.add(offset);
-    }
-    if (i === 5) {
-      pair.forEach((pawn,j) => {
-        const t = (clamp(p/.68,0,1) + .09*j) % 1;
-        pawn.position.copy(heart.getPointAt(t));
-        pawn.position.y = .1;
-        const tangent = heart.getTangentAt(t);
-        pawn.rotation.y = Math.atan2(tangent.x,tangent.z);
-        pawn.scale.setScalar(.84);
-      });
-    }
-    if (i === 6) {
-      const growth = Math.max(.52, smooth(p/.68));
-      snowman.scale.copy(snowmanBase).multiplyScalar(growth);
-    } else snowman.scale.copy(snowmanBase);
-  }
-
-  function placePin(el, pos, projectionClamp) {
-    point.copy(pos).project(camera);
-    const px = (point.x+1)*w/2;
-    const py = (1-point.y)*h/2;
-    const visible = point.z > -1 && point.z < 1 && px > 22 && px < w-24 && py > 53 && py < h*.81;
-    const x = projectionClamp ? clamp(px, w < 700 ? 60 : 103, w-(w < 700 ? 71 : 112)) : px;
-    const y = projectionClamp ? clamp(py,80,h*.66) : py;
-    el.classList.toggle('csv-projected', visible || projectionClamp);
-    el.style.setProperty('--pin-x', x.toFixed(1) + 'px');
-    el.style.setProperty('--pin-y', y.toFixed(1) + 'px');
-    return visible;
-  }
-
-  function paint({ i, local, night, opened, time, reduced, effectTime, chapter }) {
-    resize();
-    const dt = Math.min(0.055, Math.max(0, (time - (previousTime || time))/1000));
-    previousTime = time;
-    const to = Math.min(i+1,layout.chapters.length-1);
-    const blend = smooth((local-.76)/.24);
-    eye.copy(fromEye[i]).lerp(fromEye[to],blend);
-    target.copy(fromFocus[i]).lerp(fromFocus[to],blend);
-    setPeople(i, local, time, reduced);
-    const compact = clamp((1.3/camera.aspect-1)*.235,0,.42);
-    eye.addScaledVector(offset.copy(eye).sub(target),compact);
-    camera.position.copy(eye);
+  function frameCamera(p) {
+    const [x, y, z, width, height, pitch, yaw] = cameraPath(p);
+    target.set(x + 0.17 * (1 - ease(0.025, 0.12, p)), y, z);
+    const size = Math.max(width / camera.aspect, height);
+    const wide = ease(0.59, 1.18, camera.aspect);
+    target.y -=
+      wide * (0.22 + 0.12 * ease(0.14, 0.3, p)) * (1 - ease(0.398, 0.445, p)) +
+      wide * ease(0.55, 0.61, p) * (0.29 - 0.24 * ease(0.76, 0.82, p)) * (1 - ease(0.87, 0.935, p));
+    target.y -= 0.23 * wide * (1 - ease(0, 0.04, p));
+    target.y -= ease(0.91, 1, p) * (0.28 + wide * 0.89);
+    const distance = size / (2 * Math.tan(rad(camera.fov / 2)));
+    const angle = rad(pitch),
+      pan = rad(yaw);
+    camera.position
+      .set(Math.sin(pan) * Math.cos(angle), Math.sin(angle), Math.cos(pan) * Math.cos(angle))
+      .multiplyScalar(distance)
+      .add(target);
     camera.lookAt(target);
     camera.updateMatrixWorld();
-
-    if (Math.abs(lastNight-night)>.005) {
-      fog.color.copy(duskBlue).lerp(nightBlue,night);
-      fog.density = .021 + .009*night;
-      rim.intensity = .74 + .3*night;
-      lastNight = night;
-    }
-    const pulse = reduced ? 0 : Math.max(0,1-(time-effectTime)/1300);
-    const finale = i === 9 ? .18 + smooth(local)*.24 : 0;
-    ambient.intensity = 1.5 - .55*night + finale + pulse*.15;
-    sun.intensity = 1.92 - 1.36*night + finale + pulse*.28;
-    glow.position.set(i === 7 ? mx : tx, i === 7 ? 2.1 : 3.35, i === 7 ? mz+.6 : tz+.55);
-    glow.intensity = 18 + 33*night + 49*pulse + finale*25;
-    for (const bulb of bulbs) bulb.emissiveIntensity = 1.1 + .53*night + pulse*.74 + (reduced ? 0 : .09*Math.sin(time*.004));
-    [pair[0],pair[1],dog,sled].forEach((obj,j) => {
-      const p = obj.position;
-      shadows.move(j,p.x,p.z,obj.visible && i !== 5, j === 3 ? .72 : j === 2 ? .32 : .37);
-    });
-    if (!reduced) {
-      mixers.forEach((m,j) => m.update(j === 1 && i === 1 ? 0 : dt*(j===2?.23:1)));
-      if (loaded[2].source === 'procedural') star.rotation.y += dt*.43;
-      const wiggle = Math.max(0,1-(time-snowmanTapped)/650);
-      if (wiggle) snowman.rotation.z = .21*wiggle*Math.sin((time-snowmanTapped)*.033);
-      if (bell) bell.rotation.z = pulse*Math.sin(time*.019)*.3;
-    }
-
-    const portions = i === 5 ? clamp(local / 0.67,0,1) : 0;
-    const vertices = Math.floor(portions * pathCore.index.count / 3)*3;
-    pathCore.setDrawRange(0,vertices);
-    pathGlow.setDrawRange(0,vertices);
-    flakes.points.position.set(target.x,0,target.z);
-    flakes.points.geometry.setDrawRange(0,opened ? 238 : 116);
-    if (!reduced) {
-      for (let j = 0; j < flakes.coords.length; j+=3) {
-        flakes.coords[j] += dt*.15;
-        flakes.coords[j+1] -= dt*(.49+(j%7)*.045);
-        if (flakes.coords[j+1] < .08) flakes.coords[j+1] += 16;
-        if (flakes.coords[j] > 17) flakes.coords[j] -= 34;
-      }
-      flakes.attr.needsUpdate = true;
-    }
-    spray.points.visible = i === 1 && !reduced;
-    spray.points.position.copy(sled.position);
-    if (spray.points.visible) {
-      for (let j = 0; j < 48; j++) {
-        const phase = (time*.0018+j/48)%1;
-        spray.coords[j*3] = (j%2 ? 1 : -1)*(.3+.72*phase);
-        spray.coords[j*3+1] = Math.sin(phase*Math.PI)*(.18+(j%7)*.062);
-        spray.coords[j*3+2] = .48+phase*2.3;
-      }
-      spray.attr.needsUpdate = true;
-    }
-    smoke.forEach((puff,j) => {
-      puff.visible = i === 7;
-      const phase = reduced ? j*.19 : (time*.00032+j*.24)%1;
-      puff.position.set(mx-1.53+(j%2?.24:-.24)+.18*phase,1.42+.77*phase,mz+.1);
-      puff.material.opacity = .29*(1-phase);
-    });
-
-    if (currentChapter !== chapter) {
-      currentChapter = chapter;
-      pins = Array.from(chapter.querySelectorAll('[data-pin]'));
-    }
-    for (const frame of photos) frame.card.visible = false;
-    for (const el of pins) {
-      const key = el.dataset.pin;
-      if (Object.hasOwn(anchors, key)) {
-        placePin(el,anchors[key],true);
-        continue;
-      }
-      const item = photos[Number(key.slice(5))-1];
-      item.load();
-      const visible = placePin(el,item.card.position,false);
-      const opacity = i === 5 ? smooth((local-.67)/.08) : 1;
-      const ready = visible && item.ready();
-      item.card.visible = ready && opacity > 0;
-      item.card.material.opacity = opacity;
-      item.card.quaternion.copy(camera.quaternion);
-      el.classList.toggle('csv-plane-hit',ready);
-    }
-    renderer.render(scene,camera);
   }
 
+  function actors(p, time, still) {
+    const [x, z, size, angle, spread] = walkPath(p);
+    const seated = 1 - ease(0.135, 0.158, p);
+    const [sx, sz] = p < 0.14 ? [x, z] : parked;
+    const slope = Math.atan(hill(sx + 0.5) - hill(sx - 0.5));
+    const bob = still ? 0 : 0.013 * Math.sin(time * 0.004) * seated;
+    sled.rotation.order = 'ZXY';
+    sled.rotation.set(0, p < 0.14 ? angle : parked[3], slope);
+    sled.scale.set(1.55, 1.08, 0.98);
+    sled.position.set(sx, hill(sx) + 0.015 + bob, sz);
+    fx.shadow(3, sx, sz, 1.03);
+    const skating = ease(0.416, 0.44, p) * (1 - ease(0.532, 0.562, p));
+    const lap = ease(0.431, 0.51, p);
+    pair.forEach((person, i) => {
+      const s = i ? 1 : -1;
+      const path = paths[i];
+      path.trace(lap);
+      const px = x + s * spread * Math.cos(angle * seated),
+        pz = z - s * spread * Math.sin(angle * seated) + s * 0.043;
+      person.position.set(px, hill(px) + seated * (0.476 - size * 0.52 + bob), pz);
+      let facing = angle - s * 0.155,
+        lean = 0;
+      if (skating > 0) {
+        const t = lap;
+        path.path.getPoint(t, foot);
+        foot.z += s * 0.36 * (1 - ease(0, 0.15, t) + ease(0.85, 1, t));
+        person.position.lerp(foot, skating);
+        path.path.getTangent(t, direction);
+        // Keep rotations on the same revolution while easing out of the rink.
+        let tangent = Math.atan2(direction.x, direction.z);
+        if (tangent < -0.9) tangent += Math.PI * 2;
+        facing = lerp(facing, tangent, skating);
+        lean = s * 0.12 * Math.sin(Math.PI * lap);
+      }
+      person.rotation.set(0, facing, lean, 'YXZ');
+      person.scale.setScalar(size);
+      const stride = (1 - seated) * (1 - skating) * Math.sin(x * 7.8 + i * 0.8);
+      person.position.y -= 0.032 * Math.abs(stride);
+      for (const [j, leg] of legs[i].entries()) {
+        leg.rotation.x = -1.52 * seated + (j ? 1 : -1) * (0.48 * stride + 0.14 * skating);
+      }
+      if (heads[i]) {
+        heads[i].rotation.z = s * 0.063 + (still ? 0 : 0.024 * Math.sin(time * 0.0019 + i));
+        heads[i].rotation.y = -facing * 0.26;
+      }
+      fx.shadow(
+        i,
+        person.position.x,
+        person.position.z,
+        0.44 * size * (1 - seated),
+        lerp(hill(px), 0.052, skating),
+      );
+    });
+    const dx = x + lerp(0.93 + 0.09 * Math.sin(x * 1.8), 1.1, seated);
+    dog.position.set(
+      dx,
+      hill(dx) + 0.013 + 0.047 * Math.abs(Math.sin(x * 8)),
+      z + 0.24 + seated * 0.41 + 3.24 * ease(0.405, 0.462, p) * (1 - ease(0.527, 0.581, p)),
+    );
+    dog.rotation.y = angle - 0.6;
+    dog.scale.setScalar(size * 1.31);
+    if (tail) tail.rotation.y = still ? 0 : 0.67 * Math.sin(time * 0.009);
+    fx.shadow(2, dx, dog.position.z, size * 0.4);
+    const wiggle = Math.max(0, 1 - (time - snowmanTapped) / 690);
+    snowman.rotation.z = wiggle ? wiggle * Math.sin((time - snowmanTapped) * 0.033) * 0.23 : 0;
+    snowman.scale.setScalar(0.53 + 0.47 * ease(0.556, 0.606, p));
+    star.rotation.y = still ? 0 : 0.56 * Math.sin(time * 0.0015);
+  }
+
+  function paint({ p, time, night, reduced, effectTime, chapter }) {
+    const dt = Math.max(0, Math.min(0.06, (time - (previousTime || time)) * 0.001));
+    previousTime = time;
+    const cw = canvas.clientWidth,
+      ch = canvas.clientHeight;
+    const resized = w !== cw || h !== ch;
+    if (resized) {
+      w = Math.max(1, cw);
+      h = Math.max(1, ch);
+      renderer.setPixelRatio(
+        quality * Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(1640000 / (w * h))),
+      );
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    const moved = resized || p !== previousProgress;
+    if (moved) frameCamera(p);
+    const pulse = reduced ? 0 : Math.max(0, 1 - (time - effectTime) / 1650);
+    const finale = ease(0.896, 1, p);
+    scene.fog.color.copy(dusk).lerp(dark, night);
+    scene.fog.density =
+      (0.036 + night * 0.008) * (1 - 0.43 * ease(0.4, 0.48, p) * (1 - ease(0.54, 0.59, p)) - 0.32 * finale);
+    ambient.color.copy(dayLight).lerp(eveningLight, night);
+    ambient.intensity = 1.55 - night * 0.25 + finale * 0.3;
+    rim.intensity = 1.08 + night * 0.46;
+    sun.intensity = 1.79 - night * 0.92 + pulse * 0.48 + finale * 0.28;
+    luminous.color.setScalar(1.18 + night * 0.38 + pulse * 0.85);
+    lantern.position.set(target.x + 0.61, target.y + 0.42, target.z + 1.96);
+    lantern.intensity = (3.35 + night * 2.0) * (1 - finale * 0.93) + pulse * 12;
+    actors(p, time, reduced);
+    fx.paint({
+      dt: reduced ? 0 : dt,
+      p,
+      time: reduced ? 0 : time,
+      target,
+      sled,
+      pulse,
+      night,
+      still: reduced,
+    });
+    if (moved || visibleChapter !== chapter) {
+      previousProgress = p;
+      photos.update(p);
+      if (chapter !== visibleChapter) {
+        visibleChapter = chapter;
+        buttons = Array.from(chapter.querySelectorAll('[data-photo]'));
+      }
+      for (const button of buttons) {
+        const n = Number(button.dataset.photo);
+        project(button, photos.frames[n], w, h, n !== 3 || p >= 0.504);
+      }
+      const board = chapter.querySelector('.csv-sign');
+      if (board) project(board, photos.sign, w, h, true);
+      const seal = chapter.querySelector('[data-seal]');
+      if (seal) positionLetter(seal, Number(seal.dataset.seal));
+      const effect = chapter.querySelector('[data-bell],[data-star]');
+      if (effect) {
+        if (effect.hasAttribute('data-star')) spot.set(tx, 3.82, tz);
+        else spot.set(layout.market[0], 2.08, layout.market[1] + 0.7);
+        spot.project(camera);
+        effect.style.setProperty('--x', ((spot.x + 1) * w) / 2 + 'px');
+        effect.style.setProperty('--y', ((1 - spot.y) * h) / 2 + 'px');
+      }
+    }
+    renderer.render(scene, camera);
+    if (!reduced && context.fenceSync) fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  }
   return {
     paint,
-    wiggle() { snowmanTapped = performance.now(); },
+    canRender,
+    wiggle() {
+      snowmanTapped = performance.now();
+    },
     dispose() {
-      scene.traverse(node => {
-        if (node.geometry) node.geometry.dispose();
-        if (node.material) {
-          node.material.map?.dispose();
-          node.material.dispose();
-        }
+      scene.traverse((node) => {
+        node.geometry?.dispose();
+        node.material?.map?.dispose();
+        node.material?.dispose();
       });
+      if (fence) context.deleteSync(fence);
+      shadow.dispose();
       renderer.dispose();
     },
   };

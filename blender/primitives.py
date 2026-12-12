@@ -131,7 +131,11 @@ def ring_mesh(n, rings):
 
 
 def cone(name, xyz, radius, height, material, parent=None, n=10, tip=.04, ellipse=1):
-    vertices, faces = ring_mesh(n, [(-.5, 1), (.5, tip)])
+    if tip <= .04:
+        vertices = [(math.cos(i*math.tau/n),-.5,math.sin(i*math.tau/n)) for i in range(n)] + [(0,.5,0)]
+        faces = [tuple(range(n))] + [(i,n,(i+1)%n) for i in range(n)]
+    else:
+        vertices, faces = ring_mesh(n, [(-.5, 1), (.5, tip)])
     ob = mesh(name, vertices, faces, material, parent, xyz, key=f'Cone/{n}/{tip}/{material.name}')
     ob.scale = (radius, radius*ellipse, height)
     return ob
@@ -179,7 +183,7 @@ def wave(ob, data_path, values, axis):
 
 
 def hill(x, z):
-    return .025 * max(0, z-9)**2 * max(0, 1 - (x/9)**2)
+    return .031 * max(0, min(8, -15.85-x))**2
 
 
 def export(name):

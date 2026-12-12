@@ -1,10 +1,10 @@
 # Christmas Snow Village assets
 
-The village, avatars, dog, memory tree and chapter props are original Blender meshes. The generators use the built-in Blender Python API. Coordinates use metres and the browser’s Y-up convention. Both Blender and the preview read the scene positions and camera stops from public/christmas-snow-village/layout.json.
+The four original Blender meshes use metres and the viewer’s Y-up coordinates. Both the generators and the website read landmark positions from `public/christmas-snow-village/layout.json`. The camera and character paths are in `journey.mjs`.
 
 ## Regenerate
 
-Use Blender 4.3.2. From the repository root, regenerate all four GLBs with
+From the repository root with Blender 4.3.2, regenerate all four GLBs with
 
     blender --background --python-exit-code 1 --python blender/export_all.py
 
@@ -12,16 +12,18 @@ Regenerate just the village with
 
     blender --background --python-exit-code 1 --python blender/export_all.py -- village
 
-Add the catalogue thumbnail and all ten chapter stills with
+The exporter writes to the ignored `blender/output` directory and copies the GLBs into `public/models/christmas-village`. The village contains 12,259 triangles. The boy, girl and dog use 1,328, 1,412 and 536 triangles respectively.
+
+## Catalogue and fallback images
+
+Run `npm ci`, `npm run build` and `npx playwright install chromium` before capturing the prints. The browser job uses the actual Three.js scene, without customer photos or names. It renders the thumbnail and ten views at three aspect ratios. It records the projected positions of photos, lettering and controls in `prints.json` alongside the WebP files. Keep those outputs together when changing the composition.
+
+    node blender/render_posters.cjs
+
+To regenerate the GLBs and then the prints in one command, run
 
     blender --background --python-exit-code 1 --python blender/export_all.py -- --posters
 
-The exporter writes to the ignored blender/output directory and copies the GLBs into public/models/christmas-village. The posters and thumbnail go in public/christmas-snow-village. The Cycles poster job can take a few minutes on a CPU. The committed village has 14,773 triangles. The boy, girl and dog use 840, 924 and 536 triangles respectively.
+## Rendering
 
-## Use in Paigaam
-
-Run npm ci and npm run build to prepare the pinned browser libraries, then start the site with npm start. The card is at /templates/christmas-snow-village. Its interactive sample is at /christmas-snow-village/demo and its editor is at /create/christmas-snow-village.
-
-The story loads its Three.js module and GLBs on demand. It uses the exported walk, wag, sled, chimney, star and tree-light animations. The viewer batches static geometry and caps rendering at 1.5 device pixels per CSS pixel. A failed model request loads a procedural replacement at the same coordinates. Browsers without WebGL2 use the Blender stills and the same photo, letter and scroll controls.
-
-Paid checkout and the guest URL use Paigaam’s existing family and Razorpay routes. The sender can save revised letters from the result page or their owner preview while their creator cookie is valid. The published URL stays the same.
+Only this gift loads the Three.js modules and models. The browser batches static parts by location and material, computes architectural shadows once and animates the sleigh, heads, legs, dog, skaters, snow, steam and lights. The display resolution is capped at 1.5 device pixels per CSS pixel and can scale down on slower graphics hardware. A missing GLB gets a procedural replacement. Browsers without WebGL2 use the local prints and the same photos, letters and navigation.

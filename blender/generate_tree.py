@@ -28,7 +28,7 @@ def build():
     white=mat('Tree snow','d9e9ef')
     wire=mat('Garland wire','506954')
     gold=mat('StarMat','ffd88c',glow=1.55,metal=.18)
-    lightmat=mat('TreeLightsMat','ffe2a4',glow=1.6)
+    lightmat=mat('TreeLightsMat','ffbc56',glow=2.8)
     pink=mat('Bauble rose','f3929f',metal=.18)
     ruby=mat('Bauble ruby','c04d6f',metal=.27)
     amber=mat('Bauble gold','f2b973',metal=.33)
@@ -41,18 +41,25 @@ def build():
     for i,(radius,height,y,hexcolor) in enumerate(tiers):
         green=mat(f'Hero Spruce {i}',hexcolor)
         cone(f'Fir tier {i+1}',(0,y,0),radius,height,green,tree,13)
-        cone('Snowcap',(0,y+height*.23,0),radius*.61,height*.58,white,tree,13)
+        cone('Snowcap',(0,y+height*.12,0),radius*.81,height*.81,white,tree,13)
+        for k in range(13):
+            a = (k+.5)*math.tau/13
+            b = ball('Frost on boughs',(.77*radius*math.cos(a),y-.25*height,.77*radius*math.sin(a)),(.065*radius,.042+.02*(k%2),.2*radius),white,tree,7,4)
+            b.rotation_euler.z=-a
         coords=[]
-        for j in range(15):
-            angle=j*math.tau/14+i*.27
+        for j in range(21):
+            angle=j*math.tau/20+i*.27
             coords.append((math.cos(angle)*radius*.91,y-height*.365-.06*math.sin(angle*3),math.sin(angle)*radius*.91))
         line_mesh('Christmas garland',list(zip(coords,coords[1:])),wire,tree,.015)
         for j,(px,py,pz) in enumerate(coords[:-1]):
-            ball('Twinkle',(px,py-.025,pz),(.048,.052,.048),lightmat,bulbs,6,3)
+            ball('Twinkle',(px,py-.025,pz),(.039,.048,.039),lightmat,bulbs,6,3)
             if j%2==0:
                 m=(pink,ruby,amber,mint)[(j//2+i)%4]
                 r=rng.uniform(.083,.111)
                 ball('Festive ornament',(px,py-.14,pz),(r,r,r),m,tree,8,5)
+    for x,y,z in [(-.86,1.33,1.28),(0,2.35,.983),(.86,1.33,1.28)]:
+        box('Gold thread',(x,y+.52,z),(.022,.31,.022),gold,tree)
+        box('Ornament cap',(x,y+.4,z),(.142,.098,.068),amber,tree,.018)
     strength = lightmat.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']
     for frame, value in ((1, 1.6), (13, 1.92), (25, 1.63), (37, 1.81), (48, 1.6)):
         strength.default_value = value

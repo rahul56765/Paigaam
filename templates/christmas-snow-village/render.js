@@ -3,20 +3,47 @@
 const config = require('./config');
 const schema = require('./schema');
 const layout = require('../../public/christmas-snow-village/layout.json');
+const prints = require('../../public/christmas-snow-village/prints.json');
 const { resolve } = require('../../lib/bfday/fields');
 const { escape: esc, multiline, head, jsonPayload, previewBadge } = require('../../lib/bfday/page');
 
 const ASSETS = '/christmas-snow-village';
-const VENDOR = '/vendor/christmas-village';
-const chapterNames = ['Arrival', 'The snowy hill', 'Welcome sign', 'Memory Lane', 'The mailbox', 'The ice rink', 'The snowman', 'The chocolate market', 'The memory tree', 'The final gift'];
-const places = ['Memory Lane', 'Memory Lane', 'Memory Lane', 'The ice rink', 'The snowman', 'The chocolate market', 'The chocolate market', 'The memory tree', 'The memory tree', 'The memory tree'];
+
+const chapterNames = [
+  'Arrival',
+  'The snowy hill',
+  'Welcome sign',
+  'Memory Lane',
+  'The mailbox',
+  'The ice rink',
+  'The snowman',
+  'The chocolate market',
+  'The memory tree',
+  'The final gift',
+];
+const places = [
+  'Memory Lane',
+  'Memory Lane',
+  'Memory Lane',
+  'The ice rink',
+  'The snowman',
+  'The chocolate market',
+  'The chocolate market',
+  'The memory tree',
+  'The memory tree',
+  'The memory tree',
+];
 
 function icon(name) {
   const paths = {
     snow: '<path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M8 4l4 3 4-3M8 20l4-3 4 3M3 11l4-2V5m14 6-4-2V5M3 13l4 2v4m14-6-4 2v4"/>',
-    music: '<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
+    music:
+      '<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
+    play: '<path fill="currentColor" stroke="none" d="M6 4c0-1 1-1.4 2-.8L20 11q1.4 1 0 2L8 20.8c-1 .6-2 .2-2-.8z"/>',
+    pause: '<path stroke-width="3.4" d="M8 5v14M16 5v14"/>',
+    left: '<path d="m15 5-7 7 7 7"/>',
+    right: '<path d="m9 5 7 7-7 7"/>',
     down: '<path d="M12 4v15m-5-5 5 5 5-5"/>',
-    up: '<path d="M12 20V5m-5 5 5-5 5 5"/>',
     letter: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
     bell: '<path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0"/>',
     star: '<path d="m12 2 2.9 6.2 6.8.9-4.9 4.8 1.2 6.8-6-3.2-6 3.2 1.2-6.8-4.9-4.8 6.8-.9Z"/>',
@@ -40,7 +67,10 @@ function render(paigaam = {}, opts = {}) {
   const uploaded = picked.filter(Boolean);
   const photos = picked.map((src, i) => src || (uploaded.length ? uploaded[i % uploaded.length] : ''));
   const letters = config.letterSlots.map(({ title, place, fields: [titleId, bodyId, signatureId] }) => ({
-    title: d[titleId] || title, place, body: d[bodyId], signature: d[signatureId],
+    title: d[titleId] || title,
+    place,
+    body: d[bodyId],
+    signature: d[signatureId],
   }));
   const sharePath = !opts.isPreview && paigaam.slug ? '/p/' + encodeURIComponent(paigaam.slug) : '';
   const photo = (n, frame = 'polaroid') => {
@@ -51,78 +81,70 @@ function render(paigaam = {}, opts = {}) {
       ? `<button type="button" ${common} data-photo="${i}" aria-label="Enlarge photo ${n} at ${esc(places[i])}">${inner}</button>`
       : `<span ${common} aria-label="${opts.isPreview ? 'Add your photos in Personalise' : 'A heart for your memory'}">${inner}</span>`;
   };
-  const envelope = (n, label) => letters[n - 1].body
-    ? action('letter', label, 'letter', `data-letter-index="${n - 1}" data-pin="letter${n}"`) : '';
-  const spots = (kind, content) => content ? `<div class="csv-spots csv-spots--${kind}">${content}</div>` : '';
-  const date = d.fromDate === '25 December' ? '25th December' : d.fromDate;
+  const envelope = (n, label = 'Open letter') => {
+    const letter = letters[n - 1];
+    if (!letter.body) return '';
+    const seal =
+      n === 5
+        ? ''
+        : `<button type="button" class="csv-seal" data-seal="${n - 1}" tabindex="-1" aria-label="${esc('Open note at ' + letter.place)}">
+      <svg width="58" height="44" viewBox="0 0 58 44" aria-hidden="true">
+        <rect x="2" y="4" rx="3" width="54" height="36" fill="#ffe1a6" stroke="#a56037"/>
+        <path d="M3 39 28 18 55 39Z" fill="#fff0cc" stroke="#d69754"/>
+        <path d="M3 5 26 25Q29 28 32 25L55 5Z" fill="#fffae2" stroke="#c4793d"/>
+        <circle cx="29" cy="24" r="8" fill="#a12a37" stroke="#e15547" stroke-width="2"/>
+        <path d="M29 28c-9-5-3-10 0-6 3-4 9 1 0 6" fill="#ffdc93"/>
+      </svg></button>`;
+    return (
+      seal +
+      action(
+        'letter',
+        label,
+        'letter',
+        `data-letter-index="${n - 1}" aria-label="${esc(label + ' · ' + letter.place)}"`,
+      )
+    );
+  };
+  const frames = (numbers, kind) => numbers.map((n) => photo(n, kind)).join('');
+  const scale = Math.min(1, 10 / Math.max(1, Array.from(receiver).length));
+  function wish(text, style, limit) {
+    if (!text) return '';
+    if (text.length > limit || text.split('\n').length > 2) {
+      return `<button class="${style} csv-long" type="button" data-wish="For ${esc(receiver)}"><span>${esc(text)}</span><small>Read more</small></button>`;
+    }
+    return `<p class="${style}">${multiline(text)}</p>`;
+  }
   const chapters = [
-    {
-      title: `A village made<br class="csv-cover-break"> for <em>${esc(receiver)}</em> <span class="csv-cover-flake" aria-label="snowflake">❄</span>`,
-      kicker: 'A CHRISTMAS GIFT · ' + d.fromDate,
-      text: 'Ten snowy chapters, a few surprises, and a village with your name on it.',
-      actions: action('open', 'Tap to open your village', 'down'),
-    },
-    {
-      title: 'Down the snowy hill',
-      text: `Sending this to my ${esc(receiver)} on this ${esc(date)} 🎄`,
-    },
-    {
-      title: `Welcome to your own village, <em>${esc(receiver)}</em>`,
-      spots: spots('sign', `<div class="csv-sign" data-pin="sign"><small>WELCOME TO</small> <strong>${esc(couple)}</strong></div>`),
-    },
-    {
-      title: 'Memory Lane',
-      text: 'Every corner has a memory of us.',
-      spots: spots('wall', [1, 2, 3].map(n => photo(n)).join('')),
-      actions: !uploaded.length && opts.isPreview ? '<p class="csv-hint">Add your photos in Personalise.</p>' : '',
-    },
-    {
-      title: letters[0].body ? 'Someone left you a letter…' : 'The village post',
-      text: letters[0].body ? 'There’s something waiting in the mailbox.' : 'The red postbox is dusted with snow.',
-      spots: spots('mail', envelope(1, 'Open the mailbox letter')),
-    },
-    {
-      title: `${esc(sender)} <span class="csv-heart">♥</span> ${esc(receiver)}`,
-      text: 'Two pairs of skates and one heart on the ice.',
-      spots: spots('ice', photo(4, 'round')),
-    },
-    {
-      title: 'A snowman for two',
-      text: multiline(message),
-      spots: spots('snowman', photo(5, 'badge') + envelope(2, 'Tap the snowman')),
-    },
-    {
-      title: 'A cup of Christmas',
-      text: 'Warm hands, warm heart, hot chocolate for two.',
-      spots: spots('market', photo(6, 'banner') + photo(7, 'banner') + envelope(3, 'Open me') +
-        action('bell', 'Ring the bell', 'bell', 'data-pin="bell"')),
-    },
-    {
-      title: `The tree of <em>${esc(couple)}</em>`,
-      text: multiline(d.shortMessage),
-      spots: spots('tree', [8, 9, 10].map(n => photo(n, 'ornament')).join('') + envelope(4, 'Open the gift')),
-    },
-    {
-      title: 'Your Christmas wish',
-      text: multiline(message),
-      signature: `Made with love by <strong>${esc(sender)}</strong> for <strong>${esc(receiver)}</strong>`,
-      spots: spots('finale', action('star', 'Light the star', 'star', 'data-pin="star"') + envelope(5, 'One last letter…')),
-      actions: `<a class="csv-action csv-primary" href="/create/${config.slug}" target="_top">Make Yours</a>${sharePath ? action('share', 'Share Again') : ''}${action('replay', 'Replay')}`,
-    },
+    `<div class="csv-dedication">
+      <div class="csv-ornament" aria-hidden="true">${icon('snow')}</div>
+      <h1 tabindex="-1">Merry Christmas,<em style="--name-scale:${scale}">${esc(receiver)}</em></h1>
+    </div>
+    <div class="csv-start">${action('open', 'Start the ride', 'play')}
+      <span class="csv-hint">or scroll to explore ${icon('down')}</span></div>`,
+    '',
+    `<div class="csv-sign" style="--sign-size:${Math.min(0.126, 1.54 / Array.from(couple).length)}"><small>WELCOME TO</small><strong>${esc(couple)}</strong></div>`,
+    frames([1, 2, 3], 'polaroid'),
+    envelope(1),
+    photo(4, 'heart'),
+    photo(5, 'portrait') + envelope(2, 'Snowman’s note'),
+    frames([6, 7], 'banner') + action('bell', 'Ring the bell', 'bell') + envelope(3),
+    frames([8, 9, 10], 'ornament') + envelope(4, 'Open your gift') + wish(d.shortMessage, 'csv-wish', 55),
+    `${action('star', 'Light the star', 'star')}
+      <div class="csv-goodbye">
+        ${wish(message, 'csv-message', 88)}
+        <p class="csv-signature">With love, ${esc(sender)}</p>
+        ${envelope(5, 'One last letter')}
+        <div class="csv-links">${action('replay', 'Replay')}${sharePath ? action('share', 'Share Again') : ''}
+          <a href="/create/${config.slug}" target="_top">Make Yours</a>
+        </div>
+      </div>`,
   ];
 
-  function chapter(c, i) {
-    const heading = i === 0 ? 'h1' : 'h2';
-    const poster = ASSETS + '/chapter-' + String(i + 1).padStart(2, '0') + '.webp';
-    return `<article class="csv-chapter${i === 0 ? ' is-active' : ''}" id="village-${config.sections[i]}" data-chapter="${i}" style="--chapter-poster:url('${poster}')" aria-labelledby="chapter-title-${i}">
-      ${c.spots || ''}
-      <div class="csv-copy">
-        <p class="csv-kicker">${esc(c.kicker || chapterNames[i])}</p>
-        <${heading} id="chapter-title-${i}" tabindex="-1">${c.title}</${heading}>
-        ${c.text ? `<p class="csv-message${i === 6 || i === 9 ? ' csv-personal-message' : ''}">${c.text}</p>` : ''}
-        ${c.signature ? `<p class="csv-signature">${c.signature}</p>` : ''}
-        ${c.actions ? `<div class="csv-actions">${c.actions}</div>` : ''}
-      </div>
+  function chapter(content, i) {
+    const poster = ASSETS + '/chapter-' + String(i + 1).padStart(2, '0') + '.webp?v=2';
+    return `<article class="csv-chapter${i === 0 ? ' is-active' : ''}" id="village-${config.sections[i]}" data-chapter="${i}" style="--chapter-poster:url('${poster}')" aria-label="${chapterNames[i]}">
+      ${i ? `<h2 class="csv-sr" tabindex="-1">${chapterNames[i]}</h2>` : ''}
+      ${content}
     </article>`;
   }
 
@@ -132,43 +154,49 @@ function render(paigaam = {}, opts = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${head({ paigaam, opts, title: 'A Christmas village for ' + receiver, description: config.description, themeColor: '#172538', image: config.ogImage })}
-<link rel="stylesheet" href="${ASSETS}/experience.css?v=1">
-<script src="${VENDOR}/gsap.min.js" defer></script>
-<script src="${VENDOR}/ScrollTrigger.min.js" defer></script>
-<script src="${VENDOR}/lenis.min.js" defer></script>
-<script src="${ASSETS}/experience.js?v=1" defer></script>
+<link rel="preload" as="font" href="${ASSETS}/village-serif.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="${ASSETS}/village-italic.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${ASSETS}/experience.css?v=2">
+<script src="${ASSETS}/experience.js?v=2" defer></script>
 </head>
 <body data-preview="${!!opts.isPreview}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="csv-ice-mask" clipPathUnits="objectBoundingBox"><path d="M.5 .205 C.33 -.035 0 .056 .054 .399 C.071 .572 .362 .828 .5 .96 C.638 .828 .929 .572 .946 .399 C1 .056 .67 -.035 .5 .205Z"/></clipPath></defs></svg>
 <main class="csv-story" id="christmas-village" data-accent="${esc(d.accentColor)}">
   <section class="csv-stage" aria-label="Christmas Snow Village">
     <div class="csv-world" aria-hidden="true">
       <div class="csv-sky"></div>
       <div class="csv-aurora"></div>
-      <img class="csv-poster" src="${ASSETS}/chapter-01.webp" alt="" fetchpriority="high">
+      <div class="csv-stars"></div>
+      <div class="csv-moon"></div>
       <canvas class="csv-canvas" aria-hidden="true"></canvas>
+      <picture class="csv-print">
+        <source media="(min-aspect-ratio: 5/4)" srcset="${ASSETS}/chapter-01-wide.webp?v=2">
+        <source media="(min-aspect-ratio: 7/10)" srcset="${ASSETS}/chapter-01-square.webp?v=2">
+        <img class="csv-poster" src="${ASSETS}/chapter-01.webp?v=2" alt="" fetchpriority="high">
+      </picture>
       <div class="csv-flurries"></div>
       <div class="csv-scrim"></div>
     </div>
-    <div class="csv-progress" role="progressbar" aria-label="Story progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <header class="csv-hud">
-      <span class="csv-brand">${icon('snow')} <span>Snow Village</span></span>
-      <div class="csv-hud-tools">
+      <span class="csv-date">${esc(d.fromDate)}</span>
+      <div class="csv-tools">
         ${opts.editUrl ? `<a class="csv-edit" href="${esc(opts.editUrl)}" target="_top">Edit letters</a>` : ''}
+        ${opts.isPreview ? previewBadge(opts) : ''}
         ${d.musicEnabled ? `<button type="button" class="csv-icon-button csv-music" data-music aria-label="Play music" aria-pressed="false">${icon('music')}</button>` : ''}
-        <output class="csv-index" aria-live="polite">01 <span>/</span> 10</output>
       </div>
     </header>
-    <nav class="csv-dots" aria-label="Village chapters">
-      ${chapterNames.map((name, i) => `<button type="button" data-jump="${i}" aria-label="Chapter ${i + 1}: ${name}" title="${name}"${i === 0 ? ' aria-current="step"' : ''}><i></i></button>`).join('')}
-    </nav>
     ${chapters.map(chapter).join('')}
-    <div class="csv-bottom">
-      <span class="csv-scroll-hint" data-scroll-hint>Scroll to explore</span>
-      <div class="csv-arrows">
-        <button type="button" class="csv-icon-button" data-prev aria-label="Previous chapter" disabled>${icon('up')}</button>
-        <button type="button" class="csv-icon-button" data-next aria-label="Next chapter">${icon('down')}</button>
+    <nav class="csv-bottom" aria-label="Ride controls">
+      <button type="button" class="csv-icon-button" data-play aria-label="Play ride">${icon('play')}${icon('pause')}</button>
+      <div class="csv-track">
+        <div class="csv-progress" role="progressbar" aria-label="Journey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <div class="csv-dots">
+          ${chapterNames.map((name, i) => `<button type="button" data-jump="${i}" aria-label="${name}" title="${name}"${i === 0 ? ' aria-current="step"' : ''}></button>`).join('')}
+        </div>
       </div>
-    </div>
+      <button type="button" class="csv-icon-button" data-prev aria-label="Previous place" disabled>${icon('left')}</button>
+      <button type="button" class="csv-icon-button" data-next aria-label="Next place">${icon('right')}</button>
+    </nav>
   </section>
 </main>
 <dialog class="csv-dialog" aria-labelledby="csv-dialog-title">
@@ -184,8 +212,7 @@ ${head({ paigaam, opts, title: 'A Christmas village for ' + receiver, descriptio
   </div>
 </dialog>
 <p id="csv-status" class="csv-sr" role="status"></p>
-${previewBadge(opts)}
-${jsonPayload('csv-data', { photos, letters, musicEnabled: d.musicEnabled, avatarStyle: d.avatarStyle, accent: d.accentColor, starts: layout.chapters.map(c => c.start), sharePath })}
+${jsonPayload('csv-data', { photos, letters, musicEnabled: d.musicEnabled, avatarStyle: d.avatarStyle, accent: d.accentColor, layout, prints, couple, sharePath })}
 </body>
 </html>`;
 }
