@@ -191,7 +191,14 @@
     frame = 0;
     if (document.hidden || !inView || dialog.open) return;
     if (resizePending) measure();
-    const dt = Math.min(90, Math.max(1, time - (lastTime || time - 16)));
+    // Commit the camera, scroll position and hit targets together. Sending
+    // scrollTo while a frame is still in flight can flood a slow compositor.
+    // Manual scrolling stays native, so the next draw sees the latest input.
+    if (illustration && !illustration.canRender(time)) {
+      schedule();
+      return;
+    }
+    const dt = Math.min(160, Math.max(1, time - (lastTime || time - 16)));
     lastTime = time;
     const reduced = reducedMotion.matches;
     let moving = false;
@@ -212,13 +219,7 @@
       moving = !reduced && Math.abs(delta) > 0.000065;
       p = moving ? p + delta * (1 - Math.exp(-dt / 95)) : goal;
     }
-    // Never expose a new set of tap targets before the matching camera
-    // projection is ready. Native input keeps accumulating independently.
     const draw = p !== lastProgress || reduced || time - lastRender >= 31;
-    if (illustration && draw && !illustration.canRender(time)) {
-      schedule();
-      return;
-    }
     let i = 0;
     while (i + 1 < stops.length && p >= stops[i + 1].start) i++;
     if (i !== active) changeChapter(i);

@@ -546,8 +546,7 @@ button:disabled {
 }
 @keyframes csv-glint {
   to {
-    border-color: transparent;
-    box-shadow: 0 0 24px #ffdc804f;
+    opacity: 0.38;
   }
 }
 .csv-wish {
@@ -937,6 +936,9 @@ button.csv-photo {
   50% {
     transform: translateY(-2px) rotate(-2deg);
   }
+}
+.is-playing :is(.csv-star, .csv-bell, .csv-seal svg) {
+  animation: none;
 }
 .is-playing .csv-start {
   visibility: hidden;

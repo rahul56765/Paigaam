@@ -48,9 +48,23 @@ const layout = require('../public/christmas-snow-village/layout.json');
     await page.goto(base + '/christmas-snow-village/demo', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.csv-webgl canvas[data-models="glb,glb,glb,glb"]');
     assert.equal(await page.locator('.bf-previewbadge').count(), 1);
+    await page.evaluate(() => {
+      const stage = document.querySelector('.csv-stage');
+      const distance = document.documentElement.scrollHeight - innerHeight;
+      window.autoDrift = 0;
+      window.addEventListener('scroll', () => {
+        if (!document.querySelector('.is-playing')) return;
+        const where = parseFloat(stage.style.getPropertyValue('--travel')) / 100;
+        window.autoDrift = Math.max(window.autoDrift, Math.abs(scrollY - where * distance));
+      });
+    });
     await page.locator('[data-open]').tap();
     await page.waitForFunction(() => scrollY > 350);
     assert.equal(await page.locator('.is-playing').count(), 1);
+    assert.ok(
+      (await page.evaluate(() => window.autoDrift)) < 1,
+      'autoplay scroll must stay within a pixel of the rendered camera',
+    );
     await page.locator('[data-play]').tap();
     await page.waitForFunction(() => !document.querySelector('.is-playing'));
     await page.waitForTimeout(500);

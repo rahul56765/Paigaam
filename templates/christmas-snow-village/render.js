@@ -156,8 +156,8 @@ function render(paigaam = {}, opts = {}) {
 ${head({ paigaam, opts, title: 'A Christmas village for ' + receiver, description: config.description, themeColor: '#172538', image: config.ogImage })}
 <link rel="preload" as="font" href="${ASSETS}/village-serif.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="${ASSETS}/village-italic.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${ASSETS}/experience.css?v=2">
-<script src="${ASSETS}/experience.js?v=2" defer></script>
+<link rel="stylesheet" href="${ASSETS}/experience.css?v=3">
+<script src="${ASSETS}/experience.js?v=3" defer></script>
 </head>
 <body data-preview="${!!opts.isPreview}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="csv-ice-mask" clipPathUnits="objectBoundingBox"><path d="M.5 .205 C.33 -.035 0 .056 .054 .399 C.071 .572 .362 .828 .5 .96 C.638 .828 .929 .572 .946 .399 C1 .056 .67 -.035 .5 .205Z"/></clipPath></defs></svg>
