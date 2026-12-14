@@ -374,7 +374,8 @@
     ctx.fillText(s, 320, y, 568);
   }
   async function strip() {
-    const [c, ctx] = paper(d.photos.length * 462 + 106);
+    const footer = d.photos.length * 462 + 106;
+    const [c, ctx] = paper(footer + 78);
     await document.fonts.ready;
     for (const [i, item] of d.photos.entries()) {
       const img = new Image();
@@ -401,7 +402,12 @@
       ctx.restore();
       line(ctx, item.caption || '♡', y + 437, 30);
     }
-    line(ctx, d.strip, c.height - 37, 42);
+    line(ctx, d.strip, footer - 37, 42);
+    // Both download buttons export this same strip, including its own footer.
+    ctx.fillStyle = '#e8a6b3';
+    ctx.fillRect(88, footer, 464, 2);
+    ctx.fillStyle = '#a53855';
+    line(ctx, 'PAIGAAM   ♥   paigaam.cc', footer + 49, 28);
     return c;
   }
   function booth() {
