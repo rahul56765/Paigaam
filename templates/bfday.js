@@ -14,6 +14,7 @@ module.exports = [
   'sealed-with-a-kiss',
   'polaroid-scrapbook',
   'little-love',
+  'suno-naa',
   'scratch-reasons',
   'unrejectable',
   'our-wrapped',
