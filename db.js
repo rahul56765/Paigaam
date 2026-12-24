@@ -72,6 +72,15 @@ CREATE INDEX IF NOT EXISTS idx_paigaams_slug ON paigaams(slug);
 CREATE INDEX IF NOT EXISTS idx_paigaams_status ON paigaams(status);
 CREATE INDEX IF NOT EXISTS idx_paigaams_payment ON paigaams(payment_status);
 
+CREATE TABLE IF NOT EXISTS saved_drafts (
+  id TEXT PRIMARY KEY REFERENCES paigaams(id) ON DELETE CASCADE
+);
+CREATE TRIGGER IF NOT EXISTS release_saved_draft AFTER UPDATE OF status, payment_status ON paigaams
+WHEN NEW.status <> 'draft' OR NEW.payment_status = 'paid'
+BEGIN
+  DELETE FROM saved_drafts WHERE id = NEW.id;
+END;
+
 CREATE TABLE IF NOT EXISTS orders (
   id            TEXT PRIMARY KEY,
   paigaam_id    TEXT NOT NULL REFERENCES paigaams(id) ON DELETE CASCADE,
@@ -243,8 +252,18 @@ const q = {
   templateDelete: (id) => db.prepare('DELETE FROM templates WHERE id = ?').run(id),
 
   // paigaams
+  savedDraft: id => !!db.prepare('SELECT 1 FROM saved_drafts WHERE id = ?').get(id),
+  saveDraft: id => db.prepare(`INSERT OR IGNORE INTO saved_drafts(id)
+      SELECT id FROM paigaams WHERE id = ? AND status = 'draft' AND payment_status <> 'paid'`).run(id).changes,
+  restoreDraft: id => db.prepare('DELETE FROM saved_drafts WHERE id = ?').run(id).changes,
+  draftShelf: picking => db.prepare(`SELECT p.id, p.created_at, p.customer_name AS title, t.name AS subtitle,
+      '/preview/' || p.id AS preview FROM paigaams p JOIN templates t ON t.id = p.template_id
+      LEFT JOIN saved_drafts s ON p.id = s.id
+      WHERE p.status = 'draft' AND p.payment_status <> 'paid' AND (s.id IS NULL) = ?
+      ORDER BY p.created_at DESC`).all(Number(picking)),
   paigaamsAll:  () => db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price
                                   FROM paigaams p JOIN templates t ON t.id = p.template_id
+                                  WHERE p.id NOT IN (SELECT id FROM saved_drafts)
                                   ORDER BY p.created_at DESC`).all().map(r => parse(r)),
   paigaamById:  (id) => parse(db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price, t.currency AS template_currency, t.config AS template_config, t.category AS template_category, t.description AS template_description, t.thumbnail_url AS template_thumbnail_url, t.thumbnail_source AS template_thumbnail_source
                                           FROM paigaams p JOIN templates t ON t.id = p.template_id WHERE p.id = ?`).get(id), ['customer_data', 'template_config']),
@@ -284,11 +303,12 @@ const q = {
       .run(razorpay_payment_id, razorpay_signature, now(), id);
     return q.orderById(id);
   },
-  ordersAll: () => db.prepare(`SELECT o.*, p.slug AS paigaam_slug, t.name AS template_name
+  ordersAll: (adminOnly = false) => db.prepare(`SELECT o.*, p.slug AS paigaam_slug, t.name AS template_name
                                FROM orders o
                                LEFT JOIN paigaams p ON p.id = o.paigaam_id
                                LEFT JOIN templates t ON t.id = p.template_id
-                               ORDER BY o.created_at DESC`).all(),
+                               WHERE ? = 0 OR o.paigaam_id NOT IN (SELECT id FROM saved_drafts)
+                               ORDER BY o.created_at DESC`).all(Number(adminOnly)),
   orderById: (id) => db.prepare('SELECT * FROM orders WHERE id = ?').get(id),
   orderInsert: (o) => {
     const id = uid();
