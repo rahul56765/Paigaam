@@ -745,7 +745,7 @@ Disallow: /template-view/
           if (form.token !== token) return send(res, 403, 'Please refresh and try again.');
           if (!form.id || !['save', 'restore'].includes(form.action)) return send(res, 400, 'Invalid selection.');
           const changed = form.action === 'save' ? q.saveDraft(form.id) : q.restoreDraft(form.id);
-          if (!changed) return send(res, 409, 'Draft unavailable. Go back and refresh.');
+          if (!changed) return send(res, 409, 'Paigaam unavailable. Go back and refresh.');
           return redirect(res, shelfPath);
         }
       }

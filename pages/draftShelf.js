@@ -4,8 +4,8 @@ const { esc } = require('../lib/layout');
 module.exports = function draftShelf(rows, picking, token) {
   const cards = rows.map(row => `
     <article>
-      <h2>${esc(row.title || 'Untitled draft')}</h2>
-      <p>${esc(row.subtitle)} · ${esc(row.created_at)} UTC</p>
+      <h2>${esc(row.title || 'Untitled Paigaam')}</h2>
+      <p>${esc(row.status)} · ${esc(row.subtitle)} · ${esc(row.created_at)} UTC</p>
       <small>${esc(row.id)}</small>
       <form method="post">
         <input type="hidden" name="token" value="${token}">
@@ -16,7 +16,7 @@ module.exports = function draftShelf(rows, picking, token) {
     </article>`).join('');
   return `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex,nofollow"><title>Drafts · Paigaam</title>
+    <meta name="robots" content="noindex,nofollow"><title>Saved · Paigaam</title>
     <style>
     *{box-sizing:border-box}body{margin:0;background:#faf6ef;color:#36272a;font:16px/1.5 system-ui}
     main{max-width:900px;margin:auto;padding:32px 16px}header,form{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -29,9 +29,9 @@ module.exports = function draftShelf(rows, picking, token) {
     article{overflow-wrap:anywhere;display:flex;flex-direction:column}article[hidden]{display:none}
     form{margin-top:auto;padding-top:18px}
     </style></head><body><main>
-    <header><h1>${picking ? 'Choose a draft' : 'Saved drafts'}</h1>
-    <a href="${picking ? '?' : '?add=1'}">${picking ? 'View saved' : '+ Add draft'}</a></header>
-    <input type="search" aria-label="Search drafts" placeholder="Search by name or ID">
+    <header><h1>${picking ? 'Choose a Paigaam' : 'Saved Paigaams'}</h1>
+    <a href="${picking ? '?' : '?add=1'}">${picking ? 'View saved' : '+ Add Paigaam'}</a></header>
+    <input type="search" aria-label="Search Paigaams" placeholder="Search by name, status or ID">
     <p role="status"></p><section>${cards}</section>
     <script>
     const search = document.querySelector('input[type=search]');
@@ -43,8 +43,8 @@ module.exports = function draftShelf(rows, picking, token) {
         card.hidden = !card.textContent.toLowerCase().includes(query);
         if(!card.hidden) count++;
       }
-      document.querySelector('[role=status]').textContent = count ? count + (count === 1 ? ' draft' : ' drafts') :
-        query ? 'No matching drafts.' : '${picking ? 'No drafts available.' : 'No saved drafts yet. Choose Add draft to start.'}';
+      document.querySelector('[role=status]').textContent = count ? count + (count === 1 ? ' Paigaam' : ' Paigaams') :
+        query ? 'No matching Paigaams.' : '${picking ? 'No Paigaams available.' : 'No saved Paigaams yet. Choose Add Paigaam to start.'}';
     }
     search.addEventListener('input', filter);
     filter();

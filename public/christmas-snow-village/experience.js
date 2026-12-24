@@ -37,7 +37,6 @@
   let p = 0,
     playing = false,
     inView = true,
-    opened = false,
     effectTime = -Infinity;
   let letterIndex = -1,
     opener = null,
@@ -46,7 +45,7 @@
     playingBeforeDialog = false;
   let resizePending = true;
   document.documentElement.classList.add('csv-enhanced');
-  if (reducedMotion.matches) cover.querySelector('.csv-open span').textContent = 'Enter the village';
+
 
   function setPlaying(value) {
     playing = value;
@@ -577,13 +576,6 @@
     if (control.hasAttribute('data-jump')) goTo(Number(control.dataset.jump));
     if (control === prev) goTo(active - 1);
     if (control === next) goTo(active + 1);
-    if (control.hasAttribute('data-open')) {
-      if (!opened && !musicOn) setMusic(true);
-      opened = true;
-      if (reducedMotion.matches) goTo(1);
-      else setPlaying(true);
-      story.classList.add('in-motion');
-    }
     if (control === play) {
       if (playing) interrupt();
       else if (p >= 0.999) goTo(0);
@@ -591,7 +583,6 @@
     }
     if (control.hasAttribute('data-replay')) goTo(0);
     if (control === musicButton) {
-      opened = true;
       setMusic(!musicOn);
     }
     if (control.hasAttribute('data-photo')) {

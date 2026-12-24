@@ -119,8 +119,7 @@ function render(paigaam = {}, opts = {}) {
       <div class="csv-ornament" aria-hidden="true">${icon('snow')}</div>
       <h1 tabindex="-1">Merry Christmas,<em style="--name-scale:${scale}">${esc(receiver)}</em></h1>
     </div>
-    <div class="csv-start">${action('open', 'Start the ride', 'play')}
-      <span class="csv-hint">or scroll to explore ${icon('down')}</span></div>`,
+    <div class="csv-start"><span class="csv-action csv-open" style="pointer-events:none;cursor:default">Scroll to start the ride ${icon('down')}</span></div>`,
     '',
     `<div class="csv-sign" style="--sign-size:${Math.min(0.126, 1.54 / Array.from(couple).length)}"><small>WELCOME TO</small><strong>${esc(couple)}</strong></div>`,
     frames([1, 2, 3], 'polaroid'),
@@ -157,7 +156,7 @@ ${head({ paigaam, opts, title: 'A Christmas village for ' + receiver, descriptio
 <link rel="preload" as="font" href="${ASSETS}/village-serif.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="${ASSETS}/village-italic.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ASSETS}/experience.css?v=3">
-<script src="${ASSETS}/experience.js?v=3" defer></script>
+<script src="${ASSETS}/experience.js?v=4" defer></script>
 </head>
 <body data-preview="${!!opts.isPreview}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="csv-ice-mask" clipPathUnits="objectBoundingBox"><path d="M.5 .205 C.33 -.035 0 .056 .054 .399 C.071 .572 .362 .828 .5 .96 C.638 .828 .929 .572 .946 .399 C1 .056 .67 -.035 .5 .205Z"/></clipPath></defs></svg>

@@ -75,8 +75,9 @@ CREATE INDEX IF NOT EXISTS idx_paigaams_payment ON paigaams(payment_status);
 CREATE TABLE IF NOT EXISTS saved_drafts (
   id TEXT PRIMARY KEY REFERENCES paigaams(id) ON DELETE CASCADE
 );
-CREATE TRIGGER IF NOT EXISTS release_saved_draft AFTER UPDATE OF status, payment_status ON paigaams
-WHEN NEW.status <> 'draft' OR NEW.payment_status = 'paid'
+DROP TRIGGER IF EXISTS release_saved_draft;
+CREATE TRIGGER release_saved_draft AFTER UPDATE OF status, payment_status ON paigaams
+WHEN NEW.status NOT IN ('published','active') AND (NEW.status <> 'draft' OR NEW.payment_status = 'paid')
 BEGIN
   DELETE FROM saved_drafts WHERE id = NEW.id;
 END;
@@ -254,12 +255,13 @@ const q = {
   // paigaams
   savedDraft: id => !!db.prepare('SELECT 1 FROM saved_drafts WHERE id = ?').get(id),
   saveDraft: id => db.prepare(`INSERT OR IGNORE INTO saved_drafts(id)
-      SELECT id FROM paigaams WHERE id = ? AND status = 'draft' AND payment_status <> 'paid'`).run(id).changes,
+      SELECT id FROM paigaams WHERE id = ? AND (status IN ('published','active') OR (status = 'draft' AND payment_status <> 'paid'))`).run(id).changes,
   restoreDraft: id => db.prepare('DELETE FROM saved_drafts WHERE id = ?').run(id).changes,
-  draftShelf: picking => db.prepare(`SELECT p.id, p.created_at, p.customer_name AS title, t.name AS subtitle,
+  draftShelf: picking => db.prepare(`SELECT p.id, p.created_at, p.customer_name AS title, t.name AS subtitle, p.status,
       '/preview/' || p.id AS preview FROM paigaams p JOIN templates t ON t.id = p.template_id
       LEFT JOIN saved_drafts s ON p.id = s.id
-      WHERE p.status = 'draft' AND p.payment_status <> 'paid' AND (s.id IS NULL) = ?
+      WHERE (p.status IN ('published','active') OR (p.status = 'draft' AND p.payment_status <> 'paid'))
+        AND (s.id IS NULL) = ?
       ORDER BY p.created_at DESC`).all(Number(picking)),
   paigaamsAll:  () => db.prepare(`SELECT p.*, t.name AS template_name, t.slug AS template_slug, t.price AS template_price, t.list_price AS template_list_price
                                   FROM paigaams p JOIN templates t ON t.id = p.template_id

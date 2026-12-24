@@ -25,9 +25,9 @@
     } catch { return ''; }
   }
 
-  function showError() {
+  function showError(message) {
     error.hidden = false;
-    error.textContent = 'Enter a valid WhatsApp number with its country code.';
+    error.textContent = message || 'Enter a valid WhatsApp number with its country code.';
     field.setAttribute('aria-invalid', 'true');
     field.focus();
   }
@@ -63,6 +63,14 @@
       showError();
     }
     document.addEventListener('click', event => {
+      if (creation === 'christmas-snow-village' && event.target.matches('.bf-photo input[type="file"]')) {
+        if (saveContact()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showError('Enter a valid WhatsApp mobile number before adding photos.');
+        field.scrollIntoView({ block: 'center' });
+        return;
+      }
       if (event.target.closest(nextActions)) validate(event);
     }, true);
     document.addEventListener('submit', event => {

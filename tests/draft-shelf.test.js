@@ -26,5 +26,15 @@ test('saved drafts return to admin on restore or checkout', t => {
   assert.equal(q.savedDraft(id), false);
   assert.equal(q.saveDraft(id), 0);
   assert.equal(q.paigaamsAll().length, 1);
-  q.ordersAll(true);
+  q.paigaamUpdate(id, {status:"published", payment_status:"paid"});
+  q.orderInsert({paigaam_id:id, amount:100, status:"paid"});
+  assert.equal(q.saveDraft(id), 1);
+  q.paigaamUpdate(id, {status:"published"});
+  assert.equal(q.draftShelf(false)[0].status, "published");
+  assert.equal(q.paigaamsAll().length, 0);
+  assert.equal(q.ordersAll(true).length, 0);
+  assert.equal(q.ordersAll().length, 1);
+  assert.equal(q.paigaamById(id).status, "published");
+  q.restoreDraft(id);
+  assert.equal(q.ordersAll(true).length, 1);
 });
