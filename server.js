@@ -697,13 +697,37 @@ Sitemap: ${origin}/sitemap.xml
       const me = getAdmin(req);
       if (!me) return redirect(res, '/admin/login');
 
+      const shelfPath = '/admin/saved';
+      if (p === shelfPath) {
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('X-Frame-Options', 'DENY');
+        const token = crypto.createHmac('sha256', parseCookies(req).paigaam_session).update(shelfPath).digest('hex');
+        if (method === 'GET') {
+          const picking = u.searchParams.get('add') === '1';
+          return send(res, 200, require('./pages/draftShelf')(q.draftShelf(picking), picking, token));
+        }
+        if (method === 'POST') {
+          const form = parseForm(await readBody(req));
+          if (form.token !== token) return send(res, 403, 'Please refresh and try again.');
+          if (!form.id || !['save', 'restore'].includes(form.action)) return send(res, 400, 'Invalid selection.');
+          const changed = form.action === 'save' ? q.saveDraft(form.id) : q.restoreDraft(form.id);
+          if (!changed) return send(res, 409, 'Draft unavailable. Go back and refresh.');
+          return redirect(res, shelfPath);
+        }
+      }
+
+      const detail = p.match(/^\/admin\/paigaams\/([A-Za-z0-9_-]+)(?:\/|$)/);
+      if (detail && q.savedDraft(detail[1])) return send(res, 404, errorPage('404', 'Paigaam not found.', ''));
+      const adminOrders = () => q.ordersAll(true);
+
       if (method === 'GET' && p === '/admin') {
         const templates = q.templatesAll();
         const paigaams = q.paigaamsAll();
         const stats = {
           templates: templates.length,
           paigaams: paigaams.length,
-          orders: q.ordersAll().length,
+          orders: adminOrders().length,
           published: paigaams.filter(x => ['published', 'active'].includes(x.status)).length,
         };
         return send(res, 200, admin.dashboard(stats, paigaams.slice(0, 6), { persistent: !!process.env.DATA_DIR }));
@@ -826,10 +850,12 @@ Sitemap: ${origin}/sitemap.xml
       m = p.match(/^\/admin\/paigaams\/([A-Za-z0-9_-]+)\/delete$/);
       if (method === 'POST' && m) { q.paigaamDelete(m[1]); return redirect(res, '/admin/paigaams'); }
 
-      if (method === 'GET' && p === '/admin/orders') return send(res, 200, admin.ordersAdmin(q.ordersAll()));
+      if (method === 'GET' && p === '/admin/orders') return send(res, 200, admin.ordersAdmin(adminOrders()));
       m = p.match(/^\/admin\/orders\/([A-Za-z0-9_-]+)\/status$/);
       if (method === 'POST' && m) {
         const form = parseForm(await readBody(req));
+        const target = q.orderById(m[1]);
+        if (target && q.savedDraft(target.paigaam_id)) return send(res, 404, "Order not found.");
         q.orderUpdate(m[1], ['paid', 'pending', 'cancelled'].includes(form.status) ? form.status : 'pending');
         if (form.status === 'paid') {
           const order = q.orderById(m[1]);
